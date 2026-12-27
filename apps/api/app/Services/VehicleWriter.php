@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Actions\Vehicles\ChangeVehicleStatus;
 use App\Enums\VehicleStatus;
+use App\Models\Brand;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Support\ActivityLogger;
@@ -119,9 +120,9 @@ final class VehicleWriter
      */
     private function payload(array $data, ?Vehicle $vehicle): array
     {
-        $reference = trim((string) ($data['reference'] ?? '')) ?: ($vehicle?->reference ?? $this->uniqueReference());
-        $brandName = \App\Models\Brand::query()->whereKey($data['brand_id'])->value('name');
-        $slug = $vehicle?->slug ?? $this->uniqueSlug($brandName.' '.($data['model'] ?? '').' '.($data['year'] ?? '').' '.$reference);
+        $reference = trim((string) ($data['reference'] ?? '')) ?: ($vehicle !== null ? $vehicle->reference : $this->uniqueReference());
+        $brandName = Brand::query()->whereKey($data['brand_id'])->value('name');
+        $slug = $vehicle !== null ? $vehicle->slug : $this->uniqueSlug($brandName.' '.($data['model'] ?? '').' '.($data['year'] ?? '').' '.$reference);
 
         return [
             'reference' => $reference,
@@ -149,7 +150,7 @@ final class VehicleWriter
             'meta_description' => $data['meta_description'] ?: null,
             'location' => $data['location'] ?: null,
             'is_featured' => (bool) ($data['is_featured'] ?? false),
-            'status' => $vehicle?->status ?? VehicleStatus::Draft,
+            'status' => $vehicle !== null ? $vehicle->status : VehicleStatus::Draft,
         ];
     }
 

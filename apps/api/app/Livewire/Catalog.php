@@ -8,8 +8,6 @@ use App\Enums\FuelType;
 use App\Enums\TransmissionType;
 use App\Enums\VehicleCondition;
 use App\Enums\VehicleStatus;
-use App\Models\Brand;
-use App\Models\Category;
 use App\Models\Vehicle;
 use App\Queries\VehicleCatalogQuery;
 use App\Support\CatalogCache;

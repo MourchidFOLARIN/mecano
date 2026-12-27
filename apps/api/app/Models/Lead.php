@@ -11,6 +11,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property LeadSource $source
+ * @property LeadStatus $status
+ */
 class Lead extends Model
 {
     /** @use HasFactory<LeadFactory> */

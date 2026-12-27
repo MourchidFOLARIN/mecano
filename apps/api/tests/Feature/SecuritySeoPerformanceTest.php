@@ -46,7 +46,7 @@ class SecuritySeoPerformanceTest extends TestCase
 
         // Vérifie HSTS uniquement en environnement production
         $this->app->detectEnvironment(static fn (): string => 'production');
-        $middleware = new SecureHeaders();
+        $middleware = new SecureHeaders;
         $prodResponse = $middleware->handle(
             Request::create('/', 'GET'),
             static fn (): Response => new Response('ok'),
