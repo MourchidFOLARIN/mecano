@@ -12,10 +12,12 @@ use App\Models\Category;
 use App\Models\Vehicle;
 use App\Services\VehicleWriter;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 final class VehicleForm extends Component
 {
+    #[Locked]
     public ?int $vehicleId = null;
 
     public string $reference = '';

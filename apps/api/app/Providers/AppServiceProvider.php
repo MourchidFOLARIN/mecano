@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Lead;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Policies\LeadPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VehiclePolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -28,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Vehicle::class, VehiclePolicy::class);
         Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(Lead::class, LeadPolicy::class);
 
         Password::defaults(function () {
             $rule = Password::min(12)->mixedCase()->numbers();

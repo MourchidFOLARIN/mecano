@@ -9,6 +9,7 @@ use App\Models\VehicleImage;
 use App\Services\VehicleMediaService;
 use App\Support\ActivityLogger;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -16,6 +17,7 @@ final class VehiclePhotos extends Component
 {
     use WithFileUploads;
 
+    #[Locked]
     public int $vehicleId;
 
     /** @var array<int, mixed> */
