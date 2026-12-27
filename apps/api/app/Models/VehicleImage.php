@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\CatalogCache;
 use Database\Factories\VehicleImageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class VehicleImage extends Model
 {
@@ -47,6 +49,15 @@ class VehicleImage extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        $invalidate = static function (): void {
+            CatalogCache::forgetVehicles();
+        };
+        static::saved($invalidate);
+        static::deleted($invalidate);
+    }
+
     /**
      * @return BelongsTo<Vehicle, $this>
      */
@@ -59,6 +70,45 @@ class VehicleImage extends Model
     {
         $relative = ltrim((string) (($thumb ? $this->thumb_path : null) ?: $this->webp_path ?: $this->path), '/');
 
+        return $this->resolveUrl($relative) ?? asset('images/vehicle-placeholder.jpg');
+    }
+
+    public function thumbUrl(): ?string
+    {
+        if (! is_string($this->thumb_path) || $this->thumb_path === '') {
+            return null;
+        }
+
+        return $this->resolveUrl(ltrim($this->thumb_path, '/'));
+    }
+
+    public function webpUrl(): ?string
+    {
+        if (! is_string($this->webp_path) || $this->webp_path === '') {
+            return null;
+        }
+
+        return $this->resolveUrl(ltrim($this->webp_path, '/'));
+    }
+
+    public function srcset(): ?string
+    {
+        $thumb = $this->thumbUrl();
+        $webp = $this->webpUrl();
+
+        if ($thumb !== null && $webp !== null && $thumb !== $webp) {
+            return $thumb.' 480w, '.$webp.' 1600w';
+        }
+
+        return null;
+    }
+
+    private function resolveUrl(string $relative): ?string
+    {
+        if ($relative === '') {
+            return null;
+        }
+
         if ($this->disk === 'public' && is_file(storage_path('app/public/'.$relative))) {
             return asset('storage/'.$relative);
         }
@@ -68,13 +118,13 @@ class VehicleImage extends Model
         }
 
         try {
-            if (\Illuminate\Support\Facades\Storage::disk($this->disk)->exists($relative)) {
-                return \Illuminate\Support\Facades\Storage::disk($this->disk)->url($relative);
+            if (Storage::disk($this->disk)->exists($relative)) {
+                return Storage::disk($this->disk)->url($relative);
             }
         } catch (\Throwable) {
             // Le disque configuré peut être indisponible : on retombe sur le visuel de remplacement.
         }
 
-        return asset('images/vehicle-placeholder.jpg');
+        return null;
     }
 }

@@ -1,14 +1,26 @@
 @props(['vehicle'])
 
 @php
-    $image = $vehicle->mainImage?->publicUrl() ?? asset('images/vehicle-placeholder.jpg');
+    $mainImage = $vehicle->mainImage;
+    $image = $mainImage?->publicUrl(true) ?? asset('images/vehicle-placeholder.jpg');
+    $srcset = $mainImage?->srcset();
+    $alt = $mainImage?->alt ?: trim(($vehicle->brand?->name ?? '').' '.$vehicle->model.' '.$vehicle->year);
     $isNew = $vehicle->published_at !== null && $vehicle->published_at->greaterThan(now()->subDays(14));
 @endphp
 
 <article {{ $attributes->class('surface overflow-hidden transition hover:-translate-y-0.5 hover:shadow-sm') }}>
     <a href="{{ route('vehicles.show', $vehicle->slug) }}" class="block">
         <div class="relative aspect-[4/3] bg-mist">
-            <img src="{{ $image }}" alt="{{ $vehicle->brand?->name }} {{ $vehicle->model }}" class="h-full w-full object-cover" width="640" height="480" loading="lazy">
+            <img
+                src="{{ $image }}"
+                @if ($srcset) srcset="{{ $srcset }}" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" @endif
+                alt="{{ $alt }}"
+                class="h-full w-full object-cover"
+                width="640"
+                height="480"
+                loading="lazy"
+                decoding="async"
+            >
             <div class="absolute left-3 top-3 flex flex-wrap gap-2">
                 @if ($isNew)
                     <x-badge tone="dark">Nouveau</x-badge>

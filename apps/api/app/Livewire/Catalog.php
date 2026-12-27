@@ -12,6 +12,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Vehicle;
 use App\Queries\VehicleCatalogQuery;
+use App\Support\CatalogCache;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -104,8 +105,8 @@ final class Catalog extends Component
 
         return view('livewire.catalog', [
             'vehicles' => $catalog->paginate($filters),
-            'brands' => Brand::query()->where('is_active', true)->orderBy('position')->orderBy('name')->get(),
-            'categories' => Category::query()->where('is_active', true)->orderBy('position')->orderBy('name')->get(),
+            'brands' => CatalogCache::activeBrands(),
+            'categories' => CatalogCache::activeCategories(),
             'models' => $models,
             'fuels' => FuelType::cases(),
             'transmissions' => TransmissionType::cases(),
