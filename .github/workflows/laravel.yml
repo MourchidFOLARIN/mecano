@@ -22,11 +22,22 @@ jobs:
           extensions: mbstring, xml, ctype, curl, zip, sqlite, pdo_sqlite, bcmath, intl, gd
           coverage: none
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
       - name: Copy environment file
         run: cp .env.example .env
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install and build frontend assets
+        run: |
+          npm ci
+          npm run build
 
       - name: Generate application key
         run: php artisan key:generate
