@@ -10,6 +10,7 @@ use App\Enums\LeadStatus;
 use App\Enums\TransmissionType;
 use App\Enums\VehicleCondition;
 use App\Enums\VehicleStatus;
+use App\Models\ActivityLog;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Feature;
@@ -17,6 +18,7 @@ use App\Models\Lead;
 use App\Models\SiteSetting;
 use App\Models\Vehicle;
 use App\Models\VehicleImage;
+use App\Models\WhatsappClick;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -143,6 +145,28 @@ final class DemoSeeder extends Seeder
                 'message' => 'Demande fictive pour les tests locaux.',
                 'source' => LeadSource::Form,
                 'status' => LeadStatus::New,
+            ],
+        );
+
+        WhatsappClick::query()->updateOrCreate(
+            [
+                'vehicle_id' => $corolla->id,
+                'referer_path' => '/vehicules/demo-toyota-corolla-2020',
+            ],
+            [
+                'ip_hash' => hash('sha256', 'demo-click'),
+                'referer_host' => 'localhost',
+                'created_at' => now()->subHours(3),
+            ],
+        );
+        $corolla->forceFill(['whatsapp_clicks_count' => 1])->save();
+
+        ActivityLog::query()->updateOrCreate(
+            ['action' => 'demo.seed', 'subject_type' => Vehicle::class, 'subject_id' => $corolla->id],
+            [
+                'user_id' => null,
+                'properties' => ['note' => 'Jeu de démonstration local'],
+                'created_at' => now(),
             ],
         );
 

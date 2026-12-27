@@ -1,0 +1,111 @@
+@extends('layouts.admin')
+
+@section('content')
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        @foreach ([
+            'Véhicules' => $kpis['total'],
+            'Disponibles' => $kpis['published'],
+            'Réservés' => $kpis['reserved'],
+            'Vendus' => $kpis['sold'],
+            'Brouillons' => $kpis['draft'],
+            'Demandes' => $kpis['leads'],
+            'Clics WhatsApp' => $kpis['clicks'],
+        ] as $label => $value)
+            <article class="surface p-5">
+                <p class="text-sm text-slate/60">{{ $label }}</p>
+                <p class="mt-2 text-3xl font-extrabold text-ink">{{ $value }}</p>
+            </article>
+        @endforeach
+    </div>
+
+    <div class="mt-8 grid gap-6 xl:grid-cols-2">
+        <section class="surface p-5">
+            <h2 class="font-bold text-ink">Publications sur 30 jours</h2>
+            @if ($charts['publications']->isEmpty())
+                <x-empty-state class="mt-4" title="Aucune publication" description="Les publications apparaîtront ici dès qu'une annonce sera mise en ligne." />
+            @else
+                <canvas class="mt-4" data-chart="line" data-labels='@json($charts['publications']->keys())' data-values='@json($charts['publications']->values())'></canvas>
+            @endif
+        </section>
+        <section class="surface p-5">
+            <h2 class="font-bold text-ink">Ventes sur 30 jours</h2>
+            @if ($charts['sales']->isEmpty())
+                <x-empty-state class="mt-4" title="Aucune vente" description="Les ventes seront comptées à partir de la date de vente." />
+            @else
+                <canvas class="mt-4" data-chart="line" data-labels='@json($charts['sales']->keys())' data-values='@json($charts['sales']->values())'></canvas>
+            @endif
+        </section>
+        <section class="surface p-5">
+            <h2 class="font-bold text-ink">Véhicules par marque</h2>
+            @if ($charts['brands']->isEmpty())
+                <x-empty-state class="mt-4" title="Aucune marque" description="La répartition apparaîtra dès qu'un véhicule sera enregistré." />
+            @else
+                <canvas class="mt-4" data-chart="bar" data-labels='@json($charts['brands']->keys())' data-values='@json($charts['brands']->values())'></canvas>
+            @endif
+        </section>
+        <section class="surface p-5">
+            <h2 class="font-bold text-ink">Performance des annonces</h2>
+            @if ($topClicks->isEmpty() && $topLeads->isEmpty())
+                <x-empty-state class="mt-4" title="Pas encore de performance" description="Les clics WhatsApp et les demandes alimenteront ce classement." />
+            @else
+                <div class="mt-4 grid gap-4 md:grid-cols-2">
+                    <div>
+                        <p class="text-sm font-semibold text-ink">Clics WhatsApp</p>
+                        <ul class="mt-2 space-y-2 text-sm">
+                            @forelse ($topClicks as $vehicle)
+                                <li>{{ $vehicle->brand?->name }} {{ $vehicle->model }} · {{ $vehicle->whatsapp_clicks_count }}</li>
+                            @empty
+                                <li>Aucun clic.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-ink">Demandes</p>
+                        <ul class="mt-2 space-y-2 text-sm">
+                            @forelse ($topLeads as $vehicle)
+                                <li>{{ $vehicle->brand?->name }} {{ $vehicle->model }} · {{ $vehicle->leads_count }}</li>
+                            @empty
+                                <li>Aucune demande.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                </div>
+            @endif
+        </section>
+    </div>
+
+    <div class="mt-8 grid gap-6 xl:grid-cols-2">
+        <section class="surface p-5">
+            <h2 class="font-bold text-ink">Véhicules récents</h2>
+            @if ($recentVehicles->isEmpty())
+                <x-empty-state class="mt-4" title="Aucun véhicule" description="Les derniers véhicules ajoutés apparaîtront ici." />
+            @else
+                <ul class="mt-4 divide-y divide-line text-sm">
+                    @foreach ($recentVehicles as $vehicle)
+                        <li class="flex justify-between gap-3 py-3">
+                            <span>{{ $vehicle->brand?->name }} {{ $vehicle->model }}</span>
+                            <span>{{ $vehicle->status->label() }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+        <section class="surface p-5">
+            <h2 class="font-bold text-ink">Activité récente</h2>
+            @if ($recentActivity->isEmpty())
+                <x-empty-state class="mt-4" title="Aucune activité" description="Les connexions et actions d'administration seront journalisées ici." />
+            @else
+                <ul class="mt-4 divide-y divide-line text-sm">
+                    @foreach ($recentActivity as $log)
+                        <li class="py-3">
+                            <span class="font-semibold text-ink">{{ $log->action }}</span>
+                            <span class="text-slate/60"> · {{ $log->user?->name ?? 'Système' }} · {{ $log->created_at?->format('d/m/Y H:i') }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    </div>
+
+    <script type="application/json" id="admin-chart-colors">{"accent":"#F28C28","ink":"#101114"}</script>
+@endsection
