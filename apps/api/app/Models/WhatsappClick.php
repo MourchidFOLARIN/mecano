@@ -22,7 +22,9 @@ class WhatsappClick extends Model
     protected $fillable = [
         'vehicle_id',
         'ip_hash',
+        'session_hash',
         'referer_host',
+        'referer_path',
         'created_at',
     ];
 

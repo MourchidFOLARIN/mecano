@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
 @php
-    $heroTitle = $profile['hero_title'] ?? 'Trouvez le véhicule qui correspond à votre usage.';
-    $heroImage = $profile['hero_image_path']
-        ? asset($profile['hero_image_path'])
-        : asset('images/hero-placeholder.jpg');
+    $heroTitle = $profile['hero_title'];
+    $heroSubtitle = $profile['hero_subtitle'];
+    $heroCta = $profile['hero_cta_label'];
+    $heroImage = asset($profile['hero_image_path']);
 @endphp
 
 @section('content')
@@ -13,26 +13,23 @@
             <div>
                 <p class="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Catalogue véhicules</p>
                 <h1 class="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">{{ $heroTitle }}</h1>
-                <p class="mt-5 max-w-xl text-base leading-7 text-white/75">
-                    Parcourez les annonces publiées, comparez les caractéristiques essentielles et contactez l'équipe lorsque les coordonnées sont renseignées.
-                </p>
+                <p class="mt-5 max-w-xl text-base leading-7 text-white/75">{{ $heroSubtitle }}</p>
                 <div class="mt-8 flex flex-wrap gap-3">
-                    <x-button :href="route('catalog.index')">Voir les véhicules</x-button>
+                    <x-button :href="route('catalog.index')">{{ $heroCta }}</x-button>
                     @if ($profile['whatsapp_url'])
                         <x-button :href="$profile['whatsapp_url']" variant="ghost">Écrire sur WhatsApp</x-button>
                     @endif
                 </div>
             </div>
             <figure class="overflow-hidden rounded-[1.5rem] border border-white/10">
-                <img src="{{ $heroImage }}" alt="Photo de remplacement, à personnaliser depuis les réglages" class="aspect-[16/10] w-full object-cover" width="1280" height="720">
-                <figcaption class="bg-black/40 px-4 py-2 text-xs text-white/70">Image de remplacement. Elle pourra être changée depuis les réglages.</figcaption>
+                <img src="{{ $heroImage }}" alt="" class="aspect-[16/10] w-full object-cover" width="1280" height="720">
             </figure>
         </div>
     </section>
 
     <section class="container-page -mt-8 relative z-10">
         <form method="GET" action="{{ route('catalog.index') }}" class="surface grid gap-4 p-5 md:grid-cols-4 md:items-end">
-            <x-input label="Recherche" name="q" placeholder="Marque, modèle ou référence" />
+            <x-input label="Recherche" name="q" placeholder="Marque, modèle, version ou référence" />
             <x-select label="Marque" name="marque">
                 <option value="">Toutes les marques</option>
                 @foreach ($brands as $brand)
@@ -83,7 +80,7 @@
             </article>
             <article class="surface p-6">
                 <h3 class="text-lg font-bold text-ink">Photos en premier</h3>
-                <p class="mt-2 text-sm leading-6">Chaque carte met la photo principale au centre. La galerie complète arrivera avec la fiche détaillée.</p>
+                <p class="mt-2 text-sm leading-6">Chaque carte met la photo principale au centre. La fiche présente ensuite la galerie complète.</p>
             </article>
             <article class="surface p-6">
                 <h3 class="text-lg font-bold text-ink">Contact direct</h3>
@@ -108,7 +105,7 @@
                 <li class="rounded-2xl border border-white/10 p-6">
                     <p class="text-accent">02</p>
                     <h3 class="mt-2 text-lg font-bold">Vérifier les informations</h3>
-                    <p class="mt-2 text-sm leading-6 text-white/70">Consultez la fiche provisoire : référence, prix et caractéristiques principales.</p>
+                    <p class="mt-2 text-sm leading-6 text-white/70">Consultez la fiche : référence, prix et caractéristiques principales.</p>
                 </li>
                 <li class="rounded-2xl border border-white/10 p-6">
                     <p class="text-accent">03</p>

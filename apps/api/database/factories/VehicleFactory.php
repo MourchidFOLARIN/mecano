@@ -36,6 +36,7 @@ class VehicleFactory extends Factory
             'brand_id' => Brand::factory(),
             'category_id' => Category::factory(),
             'model' => $model,
+            'version' => fake()->optional()->randomElement(['Base', 'Confort', 'Luxe']),
             'year' => $year,
             'mileage_km' => fake()->numberBetween(10000, 180000),
             'price_fcfa' => fake()->numberBetween(25, 250) * 100000,
