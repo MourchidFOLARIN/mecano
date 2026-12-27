@@ -1,3 +1,10 @@
+@php
+    $company = $profile['company_name'] ?? 'Plateforme véhicules';
+    $title = 'À propos | '.$company;
+    $metaDescription = 'Présentation de l\'activité et des engagements de '.$company.'.';
+    $canonical = route('pages.about');
+@endphp
+
 @extends('layouts.app')
 
 @section('content')

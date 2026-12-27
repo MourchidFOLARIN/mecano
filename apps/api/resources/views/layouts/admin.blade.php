@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? 'Administration' }}</title>
+    <meta name="robots" content="noindex, nofollow">
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin.js'])
     @livewireStyles
 </head>
@@ -50,7 +51,7 @@
                 </details>
             </header>
 
-            <main class="flex-1 p-4 md:p-8">
+            <main id="admin-main-content" tabindex="-1" class="flex-1 p-4 md:p-8">
                 @if (session('status'))
                     <x-alert tone="success" class="mb-4">{{ session('status') }}</x-alert>
                 @endif

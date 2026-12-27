@@ -1,3 +1,10 @@
+@php
+    $company = $profile['company_name'] ?? 'Plateforme véhicules';
+    $title = 'Contact | '.$company;
+    $metaDescription = 'Coordonnées, horaires et formulaire de demande pour contacter '.$company.'.';
+    $canonical = route('pages.contact');
+@endphp
+
 @extends('layouts.app')
 
 @section('content')
