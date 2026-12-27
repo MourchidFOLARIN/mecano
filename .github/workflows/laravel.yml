@@ -50,7 +50,7 @@ jobs:
           DB_DATABASE: database/database.sqlite
           ADMIN_NAME: Super administrateur CI
           ADMIN_EMAIL: admin@example.test
-          ADMIN_PASSWORD: ci-password-not-for-production
+          ADMIN_PASSWORD: CiPassword1234
         run: php artisan migrate:fresh --seed --force
 
       - name: Run tests
