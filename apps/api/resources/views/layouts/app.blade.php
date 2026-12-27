@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php
         $profile = $profile ?? \App\Support\SiteProfile::current();
+        $pageTitle = $title ?? ($profile['company_name'] ?? 'Plateforme véhicules');
     @endphp
-    <title>{{ $title ?? ($profile['company_name'] ?? 'Plateforme véhicules') }}</title>
+    <title>{{ $pageTitle }}</title>
+    @stack('meta')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -16,6 +18,7 @@
         @yield('content')
     </main>
     <x-footer :profile="$profile" />
+    @stack('scripts')
     @livewireScripts
 </body>
 </html>

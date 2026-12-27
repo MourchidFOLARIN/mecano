@@ -42,7 +42,7 @@ class PublicPagesTest extends TestCase
         $vehicle = Vehicle::factory()->create([
             'brand_id' => $brand->id,
             'category_id' => $category->id,
-            'model' => 'Corolla démonstration',
+            'model' => 'Corolla',
             'slug' => 'demo-corolla',
             'status' => VehicleStatus::Published,
             'is_featured' => true,
@@ -56,11 +56,11 @@ class PublicPagesTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Corolla démonstration', false)
+            ->assertSee('Corolla', false)
             ->assertSee('8 500 000 FCFA', false);
 
-        $this->get('/vehicules?q=Corolla')->assertOk()->assertSee('Corolla démonstration', false);
-        $this->get('/vehicules/demo-corolla')->assertOk()->assertSee('Corolla démonstration', false);
+        $this->get('/vehicules?q=Corolla')->assertOk()->assertSee('Corolla', false);
+        $this->get('/vehicules/demo-corolla')->assertOk()->assertSee('Corolla', false);
     }
 
     public function test_draft_vehicle_is_not_public(): void

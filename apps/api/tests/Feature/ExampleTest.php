@@ -16,7 +16,8 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('Trouvez le véhicule', false);
+        $response->assertSee('Trouvez votre prochain véhicule en toute confiance', false);
+        $response->assertSee('Véhicules contrôlés, prix transparents, contact direct sur WhatsApp.', false);
         $response->assertSee('Aucun véhicule publié', false);
     }
 }

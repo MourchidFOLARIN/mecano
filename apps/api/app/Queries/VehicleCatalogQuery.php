@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Queries;
 
 use App\Enums\VehicleStatus;
+use App\Models\SiteSetting;
 use App\Models\Vehicle;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ final readonly class VehicleCatalogQuery
     /**
      * @param  array{
      *     marque?: string|null,
+     *     modele?: string|null,
      *     categorie?: string|null,
      *     q?: string|null,
      *     prix_min?: int|null,
@@ -29,14 +31,34 @@ final readonly class VehicleCatalogQuery
      *     tri?: string|null,
      *     per_page?: int
      * }  $filters
-     * @return LengthAwarePaginator<Vehicle>
+     * @return LengthAwarePaginator<int, Vehicle>
      */
     public function paginate(array $filters): LengthAwarePaginator
+    {
+        $query = $this->baseQuery($filters);
+
+        match ($filters['tri'] ?? 'recent') {
+            'prix_asc' => $query->orderByRaw('COALESCE(promo_price_fcfa, price_fcfa) asc')->orderByDesc('id'),
+            'prix_desc' => $query->orderByRaw('COALESCE(promo_price_fcfa, price_fcfa) desc')->orderByDesc('id'),
+            'annee_desc' => $query->orderByDesc('year')->orderByDesc('id'),
+            default => $query->orderByDesc('published_at')->orderByDesc('id'),
+        };
+
+        $perPage = min(48, max(1, (int) ($filters['per_page'] ?? 12)));
+
+        return $query->paginate($perPage);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return Builder<Vehicle>
+     */
+    public function baseQuery(array $filters): Builder
     {
         $query = Vehicle::query()->with(['brand', 'category', 'mainImage']);
 
         $statuses = [VehicleStatus::Published->value, VehicleStatus::Reserved->value];
-        if (($filters['inclure_vendus'] ?? false) === true) {
+        if ($this->includesSold($filters)) {
             $statuses[] = VehicleStatus::Sold->value;
         }
 
@@ -44,6 +66,10 @@ final readonly class VehicleCatalogQuery
 
         if (! empty($filters['marque'])) {
             $query->whereHas('brand', fn (Builder $brand) => $brand->where('slug', $filters['marque']));
+        }
+
+        if (! empty($filters['modele'])) {
+            $query->where('model', $filters['modele']);
         }
 
         if (! empty($filters['categorie'])) {
@@ -54,6 +80,7 @@ final readonly class VehicleCatalogQuery
             $term = '%'.$filters['q'].'%';
             $query->where(function (Builder $inner) use ($term): void {
                 $inner->where('model', 'like', $term)
+                    ->orWhere('version', 'like', $term)
                     ->orWhere('reference', 'like', $term)
                     ->orWhereHas('brand', fn (Builder $brand) => $brand->where('name', 'like', $term));
             });
@@ -95,15 +122,22 @@ final readonly class VehicleCatalogQuery
             $query->where('status', $filters['disponibilite']);
         }
 
-        match ($filters['tri'] ?? 'recent') {
-            'prix_asc' => $query->orderByRaw('COALESCE(promo_price_fcfa, price_fcfa) asc')->orderByDesc('id'),
-            'prix_desc' => $query->orderByRaw('COALESCE(promo_price_fcfa, price_fcfa) desc')->orderByDesc('id'),
-            'annee_desc' => $query->orderByDesc('year')->orderByDesc('id'),
-            default => $query->orderByDesc('published_at')->orderByDesc('id'),
-        };
+        return $query;
+    }
 
-        $perPage = min(50, max(1, (int) ($filters['per_page'] ?? 20)));
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function includesSold(array $filters): bool
+    {
+        if (($filters['disponibilite'] ?? null) === VehicleStatus::Sold->value) {
+            return true;
+        }
 
-        return $query->paginate($perPage);
+        if (($filters['inclure_vendus'] ?? false) === true) {
+            return true;
+        }
+
+        return SiteSetting::getValue('show_sold_vehicles') === true;
     }
 }

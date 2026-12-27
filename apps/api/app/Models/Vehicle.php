@@ -32,6 +32,7 @@ class Vehicle extends Model
         'brand_id',
         'category_id',
         'model',
+        'version',
         'year',
         'mileage_km',
         'price_fcfa',

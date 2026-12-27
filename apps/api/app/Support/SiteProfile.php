@@ -8,24 +8,16 @@ use App\Models\SiteSetting;
 
 final readonly class SiteProfile
 {
+    public const HERO_TITLE = 'Trouvez votre prochain véhicule en toute confiance';
+
+    public const HERO_SUBTITLE = 'Véhicules contrôlés, prix transparents, contact direct sur WhatsApp.';
+
+    public const HERO_CTA = 'Voir les véhicules';
+
+    public const HERO_IMAGE = 'images/hero-placeholder.jpg';
+
     /**
-     * @return array{
-     *     company_name: string|null,
-     *     logo_path: string|null,
-     *     whatsapp_number: string|null,
-     *     whatsapp_url: string|null,
-     *     phone: string|null,
-     *     email: string|null,
-     *     address: string|null,
-     *     city: string|null,
-     *     opening_hours: array<string, string>|null,
-     *     social_links: array<string, string>,
-     *     hero_title: string|null,
-     *     hero_image_path: string|null,
-     *     about_content: string|null,
-     *     legal_cgu: string|null,
-     *     legal_privacy: string|null
-     * }
+     * @return array<string, mixed>
      */
     public static function current(): array
     {
@@ -46,11 +38,14 @@ final readonly class SiteProfile
             'city' => self::string('city'),
             'opening_hours' => is_array($hours) ? $hours : null,
             'social_links' => is_array($socials) ? array_filter($socials, fn ($url) => is_string($url) && $url !== '') : [],
-            'hero_title' => self::string('hero_title'),
-            'hero_image_path' => self::string('hero_image_path'),
+            'hero_title' => self::string('hero_title') ?? self::HERO_TITLE,
+            'hero_subtitle' => self::string('hero_subtitle') ?? self::HERO_SUBTITLE,
+            'hero_cta_label' => self::string('hero_cta_label') ?? self::HERO_CTA,
+            'hero_image_path' => self::string('hero_image_path') ?? self::HERO_IMAGE,
             'about_content' => self::string('about_content'),
             'legal_cgu' => self::string('legal_cgu'),
             'legal_privacy' => self::string('legal_privacy'),
+            'show_sold_vehicles' => SiteSetting::getValue('show_sold_vehicles') === true,
         ];
     }
 
