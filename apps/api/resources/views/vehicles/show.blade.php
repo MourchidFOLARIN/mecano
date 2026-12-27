@@ -1,9 +1,9 @@
 @php
     $company = $profile['company_name'] ?? 'Plateforme véhicules';
-    $title = trim(($vehicle->brand?->name ?? '').' '.$vehicle->model.' '.$vehicle->year).' | '.$company;
-    $description = $vehicle->description
+    $title = $vehicle->meta_title ?: trim(($vehicle->brand?->name ?? '').' '.$vehicle->model.' '.$vehicle->year).' | '.$company;
+    $description = $vehicle->meta_description ?: ($vehicle->description
         ? \Illuminate\Support\Str::limit(strip_tags($vehicle->description), 155)
-        : trim(($vehicle->brand?->name ?? '').' '.$vehicle->model.' '.$vehicle->year.' proposé à '.\App\Support\PriceFormatter::fcfa($vehicle->displayPriceFcfa()).'.');
+        : trim(($vehicle->brand?->name ?? '').' '.$vehicle->model.' '.$vehicle->year.' proposé à '.\App\Support\PriceFormatter::fcfa($vehicle->displayPriceFcfa()).'.'));
     $canonical = route('vehicles.show', $vehicle->slug);
     $gallery = $vehicle->images->isNotEmpty()
         ? $vehicle->images
@@ -85,14 +85,14 @@
                     @if ($vehicle->is_featured)
                         <x-badge tone="accent">À la une</x-badge>
                     @endif
-                    @if ($vehicle->promo_price_fcfa)
+                    @if ($vehicle->hasActivePromo())
                         <x-badge tone="accent">Promotion</x-badge>
                     @endif
                 </div>
                 <p class="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-slate/60">{{ $vehicle->brand?->name }} · Réf. {{ $vehicle->reference }}</p>
                 <h1 class="mt-2 text-3xl font-extrabold text-ink">{{ $vehicle->model }}@if($vehicle->version) {{ $vehicle->version }}@endif</h1>
                 <p class="mt-4 text-3xl font-extrabold text-ink">{{ \App\Support\PriceFormatter::fcfa($vehicle->displayPriceFcfa()) }}</p>
-                @if ($vehicle->promo_price_fcfa)
+                @if ($vehicle->hasActivePromo())
                     <p class="mt-1 text-sm text-slate/60 line-through">{{ \App\Support\PriceFormatter::fcfa($vehicle->price_fcfa) }}</p>
                 @endif
 

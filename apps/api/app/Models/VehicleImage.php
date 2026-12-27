@@ -22,6 +22,7 @@ class VehicleImage extends Model
         'disk',
         'path',
         'thumb_path',
+        'webp_path',
         'mime',
         'bytes',
         'width',
@@ -54,9 +55,9 @@ class VehicleImage extends Model
         return $this->belongsTo(Vehicle::class);
     }
 
-    public function publicUrl(): string
+    public function publicUrl(bool $thumb = false): string
     {
-        $relative = ltrim($this->path, '/');
+        $relative = ltrim((string) (($thumb ? $this->thumb_path : null) ?: $this->webp_path ?: $this->path), '/');
 
         if ($this->disk === 'public' && is_file(storage_path('app/public/'.$relative))) {
             return asset('storage/'.$relative);
@@ -64,6 +65,14 @@ class VehicleImage extends Model
 
         if (is_file(public_path($relative))) {
             return asset($relative);
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Storage::disk($this->disk)->exists($relative)) {
+                return \Illuminate\Support\Facades\Storage::disk($this->disk)->url($relative);
+            }
+        } catch (\Throwable) {
+            // Le disque configuré peut être indisponible : on retombe sur le visuel de remplacement.
         }
 
         return asset('images/vehicle-placeholder.jpg');

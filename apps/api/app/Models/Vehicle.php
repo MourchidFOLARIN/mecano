@@ -37,6 +37,8 @@ class Vehicle extends Model
         'mileage_km',
         'price_fcfa',
         'promo_price_fcfa',
+        'promo_starts_at',
+        'promo_ends_at',
         'fuel',
         'transmission',
         'condition',
@@ -46,6 +48,8 @@ class Vehicle extends Model
         'doors',
         'seats',
         'description',
+        'meta_title',
+        'meta_description',
         'location',
         'status',
         'is_featured',
@@ -67,6 +71,8 @@ class Vehicle extends Model
             'mileage_km' => 'integer',
             'price_fcfa' => 'integer',
             'promo_price_fcfa' => 'integer',
+            'promo_starts_at' => 'datetime',
+            'promo_ends_at' => 'datetime',
             'fuel' => FuelType::class,
             'transmission' => TransmissionType::class,
             'condition' => VehicleCondition::class,
@@ -144,9 +150,34 @@ class Vehicle extends Model
         return $this->mainImage()->exists();
     }
 
+    public function hasActivePromo(): bool
+    {
+        if ($this->promo_price_fcfa === null || $this->promo_price_fcfa >= $this->price_fcfa) {
+            return false;
+        }
+
+        if ($this->promo_starts_at !== null && $this->promo_starts_at->isFuture()) {
+            return false;
+        }
+
+        if ($this->promo_ends_at !== null && $this->promo_ends_at->isPast()) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function displayPriceFcfa(): int
     {
-        return $this->promo_price_fcfa ?? $this->price_fcfa;
+        return $this->hasActivePromo() ? (int) $this->promo_price_fcfa : $this->price_fcfa;
+    }
+
+    public static function effectivePriceSql(): string
+    {
+        return 'CASE WHEN promo_price_fcfa IS NOT NULL AND promo_price_fcfa < price_fcfa'
+            .' AND (promo_starts_at IS NULL OR promo_starts_at <= CURRENT_TIMESTAMP)'
+            .' AND (promo_ends_at IS NULL OR promo_ends_at >= CURRENT_TIMESTAMP)'
+            .' THEN promo_price_fcfa ELSE price_fcfa END';
     }
 
     /**
