@@ -1,3 +1,10 @@
+@php
+    $company = $profile['company_name'] ?? 'Plateforme véhicules';
+    $title = 'Conditions générales d\'utilisation | '.$company;
+    $metaDescription = 'Conditions générales d\'utilisation de la plateforme '.$company.'.';
+    $canonical = route('pages.terms');
+@endphp
+
 @extends('layouts.app')
 
 @section('content')

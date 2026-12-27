@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Vehicle;
 use App\Models\VehicleImage;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 final class VehicleMediaService
 {
+    private const MAX_DIMENSION = 10000;
+
     public function store(Vehicle $vehicle, UploadedFile $file): VehicleImage
     {
         $mime = $this->realMime($file);
@@ -28,6 +31,14 @@ final class VehicleMediaService
             ]);
         }
 
+        $dimensions = @getimagesize($file->getRealPath());
+        if ($dimensions === false || $dimensions[0] <= 0 || $dimensions[1] <= 0 || $dimensions[0] > self::MAX_DIMENSION || $dimensions[1] > self::MAX_DIMENSION) {
+            throw ValidationException::withMessages([
+                'photos' => 'Le fichier envoyé n\'est pas une image valide.',
+            ]);
+        }
+        [$width, $height] = [(int) $dimensions[0], (int) $dimensions[1]];
+
         $disk = (string) config('media.disk');
         $extension = match ($mime) {
             'image/png' => 'png',
@@ -38,10 +49,27 @@ final class VehicleMediaService
         $directory = 'vehicles/'.$vehicle->id;
         $path = $directory.'/'.$basename.'.'.$extension;
 
-        Storage::disk($disk)->put($path, file_get_contents($file->getRealPath()) ?: '');
+        $gdImage = $this->readImage($file->getRealPath());
+        if (function_exists('imagecreatefromstring') && $gdImage === null) {
+            throw ValidationException::withMessages([
+                'photos' => 'Impossible de décoder cette image.',
+            ]);
+        }
 
-        [$width, $height] = getimagesize($file->getRealPath()) ?: [null, null];
-        $variants = $this->variants($file->getRealPath(), $disk, $directory, $basename);
+        // Ré-encodage propre pour supprimer les métadonnées EXIF et bloquer les polyglottes
+        $sanitizedBinary = $gdImage !== null
+            ? $this->encodeOriginal($gdImage, $mime)
+            : (file_get_contents($file->getRealPath()) ?: '');
+
+        Storage::disk($disk)->put($path, $sanitizedBinary);
+
+        $variants = $gdImage !== null
+            ? $this->variantsFromGd($gdImage, $disk, $directory, $basename)
+            : ['thumb' => null, 'webp' => null];
+
+        if ($gdImage !== null) {
+            imagedestroy($gdImage);
+        }
 
         $position = (int) $vehicle->images()->max('position') + 1;
         $isMain = ! $vehicle->images()->where('is_main', true)->exists();
@@ -52,7 +80,7 @@ final class VehicleMediaService
             'thumb_path' => $variants['thumb'],
             'webp_path' => $variants['webp'],
             'mime' => $mime,
-            'bytes' => (int) $file->getSize(),
+            'bytes' => strlen($sanitizedBinary),
             'width' => $width,
             'height' => $height,
             'alt' => trim($vehicle->brand?->name.' '.$vehicle->model),
@@ -61,8 +89,15 @@ final class VehicleMediaService
         ]);
     }
 
+    /**
+     * @throws AuthorizationException
+     */
     public function setMain(Vehicle $vehicle, VehicleImage $image): void
     {
+        if ($image->vehicle_id !== $vehicle->id) {
+            throw new AuthorizationException('Cette image n\'appartient pas à ce véhicule.');
+        }
+
         $vehicle->images()->where('is_main', true)->update(['is_main' => false]);
         $image->forceFill(['is_main' => true])->save();
     }
@@ -103,17 +138,24 @@ final class VehicleMediaService
         return (string) $finfo->file($file->getRealPath());
     }
 
+    private function encodeOriginal(\GdImage $image, string $mime): string
+    {
+        ob_start();
+        match ($mime) {
+            'image/png' => imagepng($image, null, 6),
+            'image/webp' => function_exists('imagewebp') ? imagewebp($image, null, 85) : imagejpeg($image, null, 85),
+            default => imagejpeg($image, null, 85),
+        };
+
+        return (string) ob_get_clean();
+    }
+
     /**
      * @return array{thumb: string|null, webp: string|null}
      */
-    private function variants(string $source, string $disk, string $directory, string $basename): array
+    private function variantsFromGd(\GdImage $image, string $disk, string $directory, string $basename): array
     {
         if (! function_exists('imagewebp') || ! function_exists('imagecreatetruecolor')) {
-            return ['thumb' => null, 'webp' => null];
-        }
-
-        $image = $this->readImage($source);
-        if ($image === null) {
             return ['thumb' => null, 'webp' => null];
         }
 
@@ -121,14 +163,17 @@ final class VehicleMediaService
         $thumbPath = $directory.'/'.$basename.'-thumb.webp';
 
         Storage::disk($disk)->put($webpPath, $this->encodeWebp($image, 1600));
-        Storage::disk($disk)->put($thumbPath, $this->encodeWebp($this->resize($image, 480), 480));
-        imagedestroy($image);
+        Storage::disk($disk)->put($thumbPath, $this->encodeWebp($image, 480));
 
         return ['thumb' => $thumbPath, 'webp' => $webpPath];
     }
 
     private function readImage(string $source): ?\GdImage
     {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+
         $data = file_get_contents($source);
         if ($data === false) {
             return null;
@@ -147,8 +192,10 @@ final class VehicleMediaService
             return $image;
         }
 
-        $targetHeight = (int) round($height * ($maxWidth / $width));
+        $targetHeight = max(1, (int) round($height * ($maxWidth / $width)));
         $resized = imagecreatetruecolor($maxWidth, $targetHeight);
+        imagealphablending($resized, false);
+        imagesavealpha($resized, true);
         imagecopyresampled($resized, $image, 0, 0, 0, 0, $maxWidth, $targetHeight, $width, $height);
 
         return $resized;

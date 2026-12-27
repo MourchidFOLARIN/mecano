@@ -5,7 +5,18 @@
     $heroSubtitle = $profile['hero_subtitle'];
     $heroCta = $profile['hero_cta_label'];
     $heroImage = asset($profile['hero_image_path']);
+    $title = ($profile['company_name'] ?? 'Plateforme véhicules').' — Catalogue de véhicules';
+    $metaDescription = $heroSubtitle;
+    $canonical = route('home');
+    $ogImage = $heroImage;
+    $orgJsonLd = \App\Support\JsonLd::organization($profile);
 @endphp
+
+@if ($orgJsonLd !== null)
+    @push('meta')
+        <script type="application/ld+json">{!! \App\Support\JsonLd::encode($orgJsonLd) !!}<\/script>
+    @endpush
+@endif
 
 @section('content')
     <section class="bg-ink text-paper">
@@ -22,7 +33,7 @@
                 </div>
             </div>
             <figure class="overflow-hidden rounded-[1.5rem] border border-white/10">
-                <img src="{{ $heroImage }}" alt="" class="aspect-[16/10] w-full object-cover" width="1280" height="720">
+                <img src="{{ $heroImage }}" alt="" class="aspect-[16/10] w-full object-cover" width="1280" height="720" loading="eager" decoding="async" fetchpriority="high">
             </figure>
         </div>
     </section>

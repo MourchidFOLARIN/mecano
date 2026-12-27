@@ -8,6 +8,7 @@ use App\Enums\FuelType;
 use App\Enums\TransmissionType;
 use App\Enums\VehicleCondition;
 use App\Enums\VehicleStatus;
+use App\Support\CatalogCache;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -87,6 +88,16 @@ class Vehicle extends Model
             'views_count' => 'integer',
             'whatsapp_clicks_count' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        $invalidate = static function (): void {
+            CatalogCache::forgetVehicles();
+        };
+        static::saved($invalidate);
+        static::deleted($invalidate);
+        static::restored($invalidate);
     }
 
     /**

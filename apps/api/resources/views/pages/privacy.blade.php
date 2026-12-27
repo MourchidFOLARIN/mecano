@@ -1,3 +1,10 @@
+@php
+    $company = $profile['company_name'] ?? 'Plateforme véhicules';
+    $title = 'Politique de confidentialité | '.$company;
+    $metaDescription = 'Politique de confidentialité et gestion des données personnelles de '.$company.'.';
+    $canonical = route('pages.privacy');
+@endphp
+
 @extends('layouts.app')
 
 @section('content')

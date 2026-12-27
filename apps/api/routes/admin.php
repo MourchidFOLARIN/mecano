@@ -5,20 +5,26 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\PasswordResetController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\LeadAdminController;
 use App\Http\Controllers\Admin\ResourceIndexController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\LeadAdminController;
 use App\Http\Controllers\Admin\VehicleAdminController;
 use App\Http\Controllers\Admin\WhatsappClickAdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])
+        ->middleware('throttle:15,1')
+        ->name('login.store');
     Route::get('/mot-de-passe-oublie', [PasswordResetController::class, 'requestForm'])->name('password.request');
-    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendLink'])->name('password.email');
+    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'sendLink'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
     Route::get('/reinitialiser/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
-    Route::post('/reinitialiser', [PasswordResetController::class, 'reset'])->name('password.update');
+    Route::post('/reinitialiser', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:5,1')
+        ->name('password.update');
 });
 
 Route::middleware(['auth', 'active', 'admin.timeout'])->group(function (): void {

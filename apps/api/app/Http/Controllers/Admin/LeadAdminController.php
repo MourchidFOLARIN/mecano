@@ -18,6 +18,8 @@ final class LeadAdminController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Lead::class);
+
         $leads = $this->filtered($request)->paginate(20)->withQueryString();
 
         return view('admin.leads.index', [
@@ -30,6 +32,7 @@ final class LeadAdminController extends Controller
 
     public function show(Lead $lead): View
     {
+        $this->authorize('view', $lead);
         $lead->load('vehicle');
 
         return view('admin.leads.show', [
@@ -40,6 +43,8 @@ final class LeadAdminController extends Controller
 
     public function update(Request $request, Lead $lead, ActivityLogger $activity): RedirectResponse
     {
+        $this->authorize('update', $lead);
+
         $data = $request->validate([
             'status' => ['required', 'in:new,in_progress,contacted,closed'],
             'internal_notes' => ['nullable', 'string', 'max:5000'],
@@ -53,25 +58,46 @@ final class LeadAdminController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $leads = $this->filtered($request)->get();
+        $this->authorize('export', Lead::class);
 
-        return response()->streamDownload(function () use ($leads): void {
+        $query = $this->filtered($request);
+
+        return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
             fputcsv($out, ['id', 'date', 'nom', 'telephone', 'email', 'vehicule', 'statut', 'source']);
-            foreach ($leads as $lead) {
+            foreach ($query->lazy(200) as $lead) {
                 fputcsv($out, [
                     $lead->id,
                     $lead->created_at?->toDateTimeString(),
-                    $lead->name,
-                    $lead->phone,
-                    $lead->email,
-                    $lead->vehicle?->reference,
-                    $lead->status->label(),
-                    $lead->source->label(),
+                    $this->safeCsvCell($lead->name),
+                    $this->safeCsvCell($lead->phone),
+                    $this->safeCsvCell($lead->email),
+                    $this->safeCsvCell($lead->vehicle?->reference),
+                    $this->safeCsvCell($lead->status->label()),
+                    $this->safeCsvCell($lead->source->label()),
                 ]);
             }
             fclose($out);
-        }, 'demandes.csv', ['Content-Type' => 'text/csv']);
+        }, 'demandes.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function safeCsvCell(?string $value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        if (preg_match('/^[=+\-@\t\r]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function filtered(Request $request)

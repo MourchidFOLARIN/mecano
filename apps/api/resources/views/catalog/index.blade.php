@@ -1,3 +1,10 @@
+@php
+    $company = $profile['company_name'] ?? 'Plateforme véhicules';
+    $title = 'Catalogue de véhicules | '.$company;
+    $metaDescription = 'Consultez les véhicules disponibles, filtrez par marque, prix, année ou carburant et contactez l\'équipe.';
+    $canonical = route('catalog.index');
+@endphp
+
 @extends('layouts.app')
 
 @section('content')

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\CatalogCache;
 use Database\Factories\BrandFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +35,15 @@ class Brand extends Model
             'position' => 'integer',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        $invalidate = static function (): void {
+            CatalogCache::forgetTaxonomy();
+        };
+        static::saved($invalidate);
+        static::deleted($invalidate);
     }
 
     /**

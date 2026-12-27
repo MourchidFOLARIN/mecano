@@ -14,6 +14,8 @@ final class WhatsappClickAdminController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_unless($request->user()?->is_active === true && $request->user()->isAdmin(), 403);
+
         $clicks = WhatsappClick::query()
             ->with('vehicle.brand')
             ->when($request->filled('vehicle_id'), fn ($query) => $query->where('vehicle_id', $request->integer('vehicle_id')))

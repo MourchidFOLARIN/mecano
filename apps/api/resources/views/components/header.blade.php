@@ -16,10 +16,10 @@
         </a>
 
         <nav class="hidden items-center gap-6 text-sm font-medium md:flex" aria-label="Navigation principale">
-            <a href="{{ route('home') }}" class="hover:text-accent">Accueil</a>
-            <a href="{{ route('catalog.index') }}" class="hover:text-accent">Véhicules</a>
-            <a href="{{ route('pages.about') }}" class="hover:text-accent">À propos</a>
-            <a href="{{ route('pages.contact') }}" class="hover:text-accent">Contact</a>
+            <a href="{{ route('home') }}" class="hover:text-accent {{ request()->routeIs('home') ? 'text-accent' : '' }}" @if(request()->routeIs('home')) aria-current="page" @endif>Accueil</a>
+            <a href="{{ route('catalog.index') }}" class="hover:text-accent {{ request()->routeIs('catalog.*', 'vehicles.*') ? 'text-accent' : '' }}" @if(request()->routeIs('catalog.*')) aria-current="page" @endif>Véhicules</a>
+            <a href="{{ route('pages.about') }}" class="hover:text-accent {{ request()->routeIs('pages.about') ? 'text-accent' : '' }}" @if(request()->routeIs('pages.about')) aria-current="page" @endif>À propos</a>
+            <a href="{{ route('pages.contact') }}" class="hover:text-accent {{ request()->routeIs('pages.contact') ? 'text-accent' : '' }}" @if(request()->routeIs('pages.contact')) aria-current="page" @endif>Contact</a>
         </nav>
 
         <div class="hidden md:block">
