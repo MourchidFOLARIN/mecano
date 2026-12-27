@@ -9,6 +9,20 @@ use App\Models\Vehicle;
 
 final readonly class WhatsAppUrlBuilder
 {
+    public static function generalUrl(?string $message = null): ?string
+    {
+        $rawPhone = (string) SiteSetting::getValue('whatsapp_number', '');
+        $cleanPhone = preg_replace('/\D+/', '', $rawPhone) ?? '';
+
+        if ($cleanPhone === '') {
+            return null;
+        }
+
+        $text = $message ?? 'Bonjour, je souhaite obtenir des informations sur vos véhicules disponibles.';
+
+        return sprintf('https://wa.me/%s?text=%s', $cleanPhone, rawurlencode($text));
+    }
+
     public static function build(Vehicle $vehicle): ?string
     {
         $rawPhone = (string) SiteSetting::getValue('whatsapp_number', '');

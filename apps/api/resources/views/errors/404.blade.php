@@ -1,0 +1,12 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="container-page py-20">
+        <x-empty-state title="Page introuvable" description="Cette adresse ne correspond à aucune page du site.">
+            <div class="flex flex-wrap justify-center gap-3">
+                <x-button :href="route('home')">Retour à l'accueil</x-button>
+                <x-button :href="route('catalog.index')" variant="secondary">Voir les véhicules</x-button>
+            </div>
+        </x-empty-state>
+    </div>
+@endsection

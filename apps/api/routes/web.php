@@ -2,7 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PageController;
+use App\Http\Controllers\VehicleShowController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/vehicules', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('/vehicules/{slug}', VehicleShowController::class)->name('vehicles.show');
+Route::get('/a-propos', [PageController::class, 'about'])->name('pages.about');
+Route::get('/contact', [PageController::class, 'contact'])->name('pages.contact');
+Route::get('/cgu', [PageController::class, 'terms'])->name('pages.terms');
+Route::get('/confidentialite', [PageController::class, 'privacy'])->name('pages.privacy');
