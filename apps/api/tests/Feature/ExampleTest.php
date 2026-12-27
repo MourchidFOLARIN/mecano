@@ -16,6 +16,7 @@ class ExampleTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
-        $response->assertSee('Plateforme de vente de véhicules', false);
+        $response->assertSee('Trouvez le véhicule', false);
+        $response->assertSee('Aucun véhicule publié', false);
     }
 }

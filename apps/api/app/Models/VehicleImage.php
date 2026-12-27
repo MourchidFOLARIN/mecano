@@ -53,4 +53,19 @@ class VehicleImage extends Model
     {
         return $this->belongsTo(Vehicle::class);
     }
+
+    public function publicUrl(): string
+    {
+        $relative = ltrim($this->path, '/');
+
+        if ($this->disk === 'public' && is_file(storage_path('app/public/'.$relative))) {
+            return asset('storage/'.$relative);
+        }
+
+        if (is_file(public_path($relative))) {
+            return asset($relative);
+        }
+
+        return asset('images/vehicle-placeholder.jpg');
+    }
 }

@@ -1,1 +1,1 @@
-// Point d'entrée JavaScript du monolithe. Livewire injecte Alpine.
+// Les interactions publiques restent minimales : menu mobile uniquement.

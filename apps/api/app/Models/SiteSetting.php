@@ -33,7 +33,7 @@ class SiteSetting extends Model
     protected function casts(): array
     {
         return [
-            'value' => 'array',
+            'value' => 'json',
             'updated_at' => 'datetime',
         ];
     }
