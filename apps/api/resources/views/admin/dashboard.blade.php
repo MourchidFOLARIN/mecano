@@ -1,6 +1,28 @@
 @extends('layouts.admin')
 
 @section('content')
+    <div class="mb-6 flex flex-wrap gap-2">
+        @foreach ([7, 30, 90] as $days)
+            <a href="{{ route('admin.dashboard', ['periode' => $days]) }}" class="rounded-full px-4 py-2 text-sm font-semibold {{ $period === $days ? 'bg-ink text-paper' : 'border border-line bg-paper text-ink' }}">{{ $days }} jours</a>
+        @endforeach
+    </div>
+
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="surface p-5"><p class="text-sm text-slate/60">Vues des fiches</p><p class="mt-2 text-3xl font-extrabold text-ink">{{ $stats['views'] }}</p></article>
+        <article class="surface p-5"><p class="text-sm text-slate/60">Clics WhatsApp ({{ $period }} j)</p><p class="mt-2 text-3xl font-extrabold text-ink">{{ $stats['clicks'] }}</p></article>
+        <article class="surface p-5"><p class="text-sm text-slate/60">Demandes ({{ $period }} j)</p><p class="mt-2 text-3xl font-extrabold text-ink">{{ $stats['leads'] }}</p></article>
+        <article class="surface p-5"><p class="text-sm text-slate/60">Conversion vues → clics</p><p class="mt-2 text-3xl font-extrabold text-ink">{{ $stats['conversion'] }} %</p></article>
+    </div>
+
+    <section class="surface mb-6 p-5">
+        <h2 class="font-bold text-ink">Clics WhatsApp sur {{ $period }} jours</h2>
+        @if ($stats['chart']->isEmpty())
+            <x-empty-state class="mt-4" title="Aucun clic WhatsApp" description="Les clics suivis apparaîtront ici. Cette statistique ne lit pas les conversations." />
+        @else
+            <canvas class="mt-4" data-chart="line" data-labels='@json($stats['chart']->keys())' data-values='@json($stats['chart']->values())'></canvas>
+        @endif
+    </section>
+
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @foreach ([
             'Véhicules' => $kpis['total'],

@@ -7,7 +7,9 @@ use App\Http\Controllers\Admin\Auth\PasswordResetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ResourceIndexController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\LeadAdminController;
 use App\Http\Controllers\Admin\VehicleAdminController;
+use App\Http\Controllers\Admin\WhatsappClickAdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -25,8 +27,11 @@ Route::middleware(['auth', 'active', 'admin.timeout'])->group(function (): void 
     Route::get('/vehicules', [VehicleAdminController::class, 'index'])->name('vehicles.index');
     Route::get('/vehicules/creer', [VehicleAdminController::class, 'create'])->name('vehicles.create');
     Route::get('/vehicules/{vehicle}/modifier', [VehicleAdminController::class, 'edit'])->name('vehicles.edit');
-    Route::get('/demandes', [ResourceIndexController::class, 'leads'])->name('leads.index');
-    Route::get('/clics-whatsapp', [ResourceIndexController::class, 'clicks'])->name('clicks.index');
+    Route::get('/demandes', [LeadAdminController::class, 'index'])->name('leads.index');
+    Route::get('/demandes/export', [LeadAdminController::class, 'export'])->name('leads.export');
+    Route::get('/demandes/{lead}', [LeadAdminController::class, 'show'])->name('leads.show');
+    Route::put('/demandes/{lead}', [LeadAdminController::class, 'update'])->name('leads.update');
+    Route::get('/clics-whatsapp', [WhatsappClickAdminController::class, 'index'])->name('clicks.index');
     Route::get('/journal', [ResourceIndexController::class, 'activity'])->name('activity.index');
 
     Route::middleware('superadmin')->group(function (): void {

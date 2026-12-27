@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Livewire;
 
 use App\Enums\LeadSource;
-use App\Enums\LeadStatus;
 use App\Enums\VehicleStatus;
-use App\Models\Lead;
 use App\Models\Vehicle;
+use App\Services\LeadRecorder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Locked;
@@ -36,7 +35,7 @@ final class VehicleInquiry extends Component
         $this->vehicleId = $vehicleId;
     }
 
-    public function submit(): void
+    public function submit(LeadRecorder $leads): void
     {
         if ($this->website !== '') {
             $this->sent = true;
@@ -67,15 +66,13 @@ final class VehicleInquiry extends Component
 
         RateLimiter::hit($key, 600);
 
-        Lead::query()->create([
+        $leads->record([
             'vehicle_id' => $vehicle->id,
             'name' => $validated['name'],
             'phone' => $validated['phone'],
             'email' => $validated['email'] ?: null,
             'message' => $validated['message'] ?: null,
-            'source' => LeadSource::VehicleForm,
-            'status' => LeadStatus::New,
-        ]);
+        ], LeadSource::VehicleForm);
 
         $this->sent = true;
         $this->reset(['name', 'phone', 'email', 'message', 'website']);

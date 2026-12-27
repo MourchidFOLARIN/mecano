@@ -22,6 +22,14 @@ final class VehicleShowController extends Controller
             ->whereNotNull('published_at')
             ->firstOrFail();
 
+        $userAgent = (string) request()->userAgent();
+        $isBot = (bool) preg_match('/bot|crawl|spider|curl|wget|python-requests/i', $userAgent);
+        $viewKey = 'vehicle-view:'.$vehicle->id;
+        if (! $isBot && ! request()->session()->has($viewKey)) {
+            $vehicle->increment('views_count');
+            request()->session()->put($viewKey, true);
+        }
+
         return view('vehicles.show', [
             'profile' => SiteProfile::current(),
             'vehicle' => $vehicle,

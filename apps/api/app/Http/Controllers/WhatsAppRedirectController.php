@@ -33,20 +33,37 @@ final class WhatsAppRedirectController extends Controller
         abort_if(RateLimiter::tooManyAttempts($key, 8), 429);
         RateLimiter::hit($key, 60);
 
-        $referer = (string) $request->headers->get('referer', '');
-        $refererHost = $referer !== '' ? parse_url($referer, PHP_URL_HOST) : null;
-        $refererPath = $referer !== '' ? parse_url($referer, PHP_URL_PATH) : null;
+        $userAgent = (string) $request->userAgent();
+        $isBot = (bool) preg_match('/bot|crawl|spider|curl|wget|python-requests/i', $userAgent);
+        $sessionHash = hash_hmac('sha256', (string) $request->session()->getId(), (string) config('app.key'));
+        $ipHash = hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'));
 
-        WhatsappClick::query()->create([
-            'vehicle_id' => $vehicle->id,
-            'ip_hash' => hash_hmac('sha256', (string) $request->ip(), (string) config('app.key')),
-            'session_hash' => hash_hmac('sha256', (string) $request->session()->getId(), (string) config('app.key')),
-            'referer_host' => is_string($refererHost) ? Str::limit($refererHost, 255, '') : null,
-            'referer_path' => is_string($refererPath) ? Str::limit($refererPath, 255, '') : $request->getPathInfo(),
-            'created_at' => now(),
-        ]);
+        $recent = WhatsappClick::query()
+            ->where('vehicle_id', $vehicle->id)
+            ->where('created_at', '>=', now()->subMinutes(30))
+            ->where(function ($query) use ($sessionHash, $ipHash): void {
+                $query->where('session_hash', $sessionHash)->orWhere('ip_hash', $ipHash);
+            })
+            ->exists();
 
-        $vehicle->increment('whatsapp_clicks_count');
+        if (! $isBot && ! $recent) {
+            $referer = (string) $request->headers->get('referer', '');
+            $refererHost = $referer !== '' ? parse_url($referer, PHP_URL_HOST) : null;
+            $refererPath = $referer !== '' ? parse_url($referer, PHP_URL_PATH) : null;
+
+            WhatsappClick::query()->create([
+                'vehicle_id' => $vehicle->id,
+                'ip_hash' => $ipHash,
+                'session_hash' => $sessionHash,
+                'user_agent_hash' => hash_hmac('sha256', $userAgent, (string) config('app.key')),
+                'referer_host' => is_string($refererHost) ? Str::limit($refererHost, 255, '') : null,
+                'referer_path' => is_string($refererPath) ? Str::limit($refererPath, 255, '') : $request->getPathInfo(),
+                'source' => 'fiche_vehicule',
+                'created_at' => now(),
+            ]);
+
+            $vehicle->increment('whatsapp_clicks_count');
+        }
 
         return redirect()->away($url);
     }

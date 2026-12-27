@@ -23,8 +23,10 @@ class WhatsappClick extends Model
         'vehicle_id',
         'ip_hash',
         'session_hash',
+        'user_agent_hash',
         'referer_host',
         'referer_path',
+        'source',
         'created_at',
     ];
 

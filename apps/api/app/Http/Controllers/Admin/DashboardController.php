@@ -17,6 +17,12 @@ final class DashboardController extends Controller
 {
     public function __invoke(): View
     {
+        $days = (int) request()->integer('periode', 30);
+        if (! in_array($days, [7, 30, 90], true)) {
+            $days = 30;
+        }
+        $since = now()->subDays($days - 1)->startOfDay();
+
         $statusCounts = Vehicle::query()
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
@@ -80,6 +86,32 @@ final class DashboardController extends Controller
             ],
             'topClicks' => $topClicks,
             'topLeads' => $topLeads,
+            'period' => $days,
+            'stats' => $this->periodStats($since),
         ]);
+    }
+
+    /**
+     * @return array{views: int, clicks: int, leads: int, conversion: float, chart: \Illuminate\Support\Collection<string, int>}
+     */
+    private function periodStats(\Illuminate\Support\Carbon $since): array
+    {
+        $views = (int) Vehicle::query()->sum('views_count');
+        $clicks = WhatsappClick::query()->where('created_at', '>=', $since)->count();
+        $leads = Lead::query()->where('created_at', '>=', $since)->count();
+        $chart = WhatsappClick::query()
+            ->where('created_at', '>=', $since)
+            ->selectRaw('date(created_at) as day, count(*) as total')
+            ->groupBy('day')
+            ->orderBy('day')
+            ->pluck('total', 'day');
+
+        return [
+            'views' => $views,
+            'clicks' => $clicks,
+            'leads' => $leads,
+            'conversion' => $views > 0 ? round(($clicks / $views) * 100, 1) : 0.0,
+            'chart' => $chart,
+        ];
     }
 }
