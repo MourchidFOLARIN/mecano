@@ -11,6 +11,7 @@ use App\Models\SiteSetting;
 use App\Models\Vehicle;
 use App\Models\WhatsappClick;
 use App\Support\ActivityLogger;
+use App\Support\WhatsAppUrlBuilder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -51,7 +52,7 @@ final class ResourceIndexController extends Controller
             'settings' => [
                 'company_name' => SiteSetting::getValue('company_name', ''),
                 'whatsapp_number' => SiteSetting::getValue('whatsapp_number', ''),
-                'whatsapp_message' => SiteSetting::getValue('whatsapp_message', \App\Support\WhatsAppUrlBuilder::DEFAULT_TEMPLATE),
+                'whatsapp_message' => SiteSetting::getValue('whatsapp_message', WhatsAppUrlBuilder::DEFAULT_TEMPLATE),
                 'lead_notify_email' => SiteSetting::getValue('lead_notify_email', ''),
                 'phone' => SiteSetting::getValue('phone', ''),
                 'email' => SiteSetting::getValue('email', ''),

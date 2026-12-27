@@ -113,7 +113,7 @@ final class JsonLd
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'Car',
-            'name' => trim(($vehicle->brand?->name ?? '').' '.$vehicle->model.($vehicle->version ? ' '.$vehicle->version : '').' '.$vehicle->year),
+            'name' => trim(($vehicle->brand !== null ? $vehicle->brand->name : '').' '.$vehicle->model.($vehicle->version ? ' '.$vehicle->version : '').' '.$vehicle->year),
             'sku' => $vehicle->reference,
             'model' => $vehicle->model,
             'vehicleModelDate' => (string) $vehicle->year,

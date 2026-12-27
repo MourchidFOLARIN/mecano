@@ -18,7 +18,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property FuelType $fuel
+ * @property TransmissionType $transmission
+ * @property VehicleCondition $condition
+ * @property VehicleStatus $status
+ * @property Carbon|null $promo_starts_at
+ * @property Carbon|null $promo_ends_at
+ * @property Carbon|null $published_at
+ * @property Carbon|null $sold_at
+ */
 class Vehicle extends Model
 {
     /** @use HasFactory<VehicleFactory> */

@@ -10,6 +10,8 @@ use App\Models\ActivityLog;
 use App\Models\Lead;
 use App\Models\Vehicle;
 use App\Models\WhatsappClick;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -27,7 +29,7 @@ final class DashboardController extends Controller
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->get()
-            ->mapWithKeys(fn ($row) => [(string) ($row->status instanceof VehicleStatus ? $row->status->value : $row->status) => (int) $row->total]);
+            ->mapWithKeys(static fn (Vehicle $row): array => [$row->status->value => (int) $row->getAttribute('total')]);
 
         $publications = Vehicle::query()
             ->whereNotNull('published_at')
@@ -92,9 +94,9 @@ final class DashboardController extends Controller
     }
 
     /**
-     * @return array{views: int, clicks: int, leads: int, conversion: float, chart: \Illuminate\Support\Collection<string, int>}
+     * @return array{views: int, clicks: int, leads: int, conversion: float, chart: Collection<string, int>}
      */
-    private function periodStats(\Illuminate\Support\Carbon $since): array
+    private function periodStats(Carbon $since): array
     {
         $views = (int) Vehicle::query()->sum('views_count');
         $clicks = WhatsappClick::query()->where('created_at', '>=', $since)->count();

@@ -48,7 +48,7 @@ final readonly class WhatsAppUrlBuilder
         $price = number_format($vehicle->displayPriceFcfa(), 0, ',', ' ');
 
         return trim(strtr($template, [
-            '{marque}' => (string) ($vehicle->brand?->name ?? ''),
+            '{marque}' => (string) ($vehicle->brand !== null ? $vehicle->brand->name : ''),
             '{modèle}' => $vehicle->model,
             '{modele}' => $vehicle->model,
             '{année}' => (string) $vehicle->year,

@@ -24,7 +24,7 @@ final class ActivityLogger
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),
             'properties' => $properties === [] ? null : $properties,
-            'ip_hash' => $request instanceof Request
+            'ip_hash' => $request->ip() !== null
                 ? hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'))
                 : null,
             'created_at' => now(),

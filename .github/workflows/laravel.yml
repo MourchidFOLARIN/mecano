@@ -53,6 +53,12 @@ jobs:
           ADMIN_PASSWORD: CiPassword1234
         run: php artisan migrate:fresh --seed --force
 
+      - name: Check code style (Pint)
+        run: ./vendor/bin/pint --test
+
+      - name: Run static analysis (Larastan)
+        run: ./vendor/bin/phpstan analyse --no-progress
+
       - name: Run tests
         env:
           DB_CONNECTION: sqlite

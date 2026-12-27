@@ -140,7 +140,7 @@ final class CatalogCache
     private static function hydrateVehiclesByIds(array $ids): Collection
     {
         if ($ids === []) {
-            return new Collection();
+            return new Collection;
         }
 
         $byId = Vehicle::query()
@@ -149,13 +149,15 @@ final class CatalogCache
             ->get()
             ->keyBy('id');
 
-        $ordered = [];
+        /** @var Collection<int, Vehicle> $ordered */
+        $ordered = new Collection;
         foreach ($ids as $id) {
-            if ($byId->has($id)) {
-                $ordered[] = $byId->get($id);
+            $vehicle = $byId->get($id);
+            if ($vehicle instanceof Vehicle) {
+                $ordered->push($vehicle);
             }
         }
 
-        return new Collection($ordered);
+        return $ordered;
     }
 }

@@ -14,12 +14,12 @@
         <article class="surface p-5"><p class="text-sm text-slate/60">Conversion vues → clics</p><p class="mt-2 text-3xl font-extrabold text-ink">{{ $stats['conversion'] }} %</p></article>
     </div>
 
-    <section class="surface mb-6 p-5">
+    <section class="surface mb-6 min-w-0 overflow-hidden p-5">
         <h2 class="font-bold text-ink">Clics WhatsApp sur {{ $period }} jours</h2>
         @if ($stats['chart']->isEmpty())
             <x-empty-state class="mt-4" title="Aucun clic WhatsApp" description="Les clics suivis apparaîtront ici. Cette statistique ne lit pas les conversations." />
         @else
-            <canvas class="mt-4" data-chart="line" data-labels='@json($stats['chart']->keys())' data-values='@json($stats['chart']->values())'></canvas>
+            <div class="relative mt-4 h-56 w-full"><canvas data-chart="line" data-labels='@json($stats['chart']->keys())' data-values='@json($stats['chart']->values())'></canvas></div>
         @endif
     </section>
 
@@ -41,31 +41,31 @@
     </div>
 
     <div class="mt-8 grid gap-6 xl:grid-cols-2">
-        <section class="surface p-5">
+        <section class="surface min-w-0 overflow-hidden p-5">
             <h2 class="font-bold text-ink">Publications sur 30 jours</h2>
             @if ($charts['publications']->isEmpty())
                 <x-empty-state class="mt-4" title="Aucune publication" description="Les publications apparaîtront ici dès qu'une annonce sera mise en ligne." />
             @else
-                <canvas class="mt-4" data-chart="line" data-labels='@json($charts['publications']->keys())' data-values='@json($charts['publications']->values())'></canvas>
+                <div class="relative mt-4 h-56 w-full"><canvas data-chart="line" data-labels='@json($charts['publications']->keys())' data-values='@json($charts['publications']->values())'></canvas></div>
             @endif
         </section>
-        <section class="surface p-5">
+        <section class="surface min-w-0 overflow-hidden p-5">
             <h2 class="font-bold text-ink">Ventes sur 30 jours</h2>
             @if ($charts['sales']->isEmpty())
                 <x-empty-state class="mt-4" title="Aucune vente" description="Les ventes seront comptées à partir de la date de vente." />
             @else
-                <canvas class="mt-4" data-chart="line" data-labels='@json($charts['sales']->keys())' data-values='@json($charts['sales']->values())'></canvas>
+                <div class="relative mt-4 h-56 w-full"><canvas data-chart="line" data-labels='@json($charts['sales']->keys())' data-values='@json($charts['sales']->values())'></canvas></div>
             @endif
         </section>
-        <section class="surface p-5">
+        <section class="surface min-w-0 overflow-hidden p-5">
             <h2 class="font-bold text-ink">Véhicules par marque</h2>
             @if ($charts['brands']->isEmpty())
                 <x-empty-state class="mt-4" title="Aucune marque" description="La répartition apparaîtra dès qu'un véhicule sera enregistré." />
             @else
-                <canvas class="mt-4" data-chart="bar" data-labels='@json($charts['brands']->keys())' data-values='@json($charts['brands']->values())'></canvas>
+                <div class="relative mt-4 h-56 w-full"><canvas data-chart="bar" data-labels='@json($charts['brands']->keys())' data-values='@json($charts['brands']->values())'></canvas></div>
             @endif
         </section>
-        <section class="surface p-5">
+        <section class="surface min-w-0 overflow-hidden p-5">
             <h2 class="font-bold text-ink">Performance des annonces</h2>
             @if ($topClicks->isEmpty() && $topLeads->isEmpty())
                 <x-empty-state class="mt-4" title="Pas encore de performance" description="Les clics WhatsApp et les demandes alimenteront ce classement." />
@@ -97,7 +97,7 @@
     </div>
 
     <div class="mt-8 grid gap-6 xl:grid-cols-2">
-        <section class="surface p-5">
+        <section class="surface min-w-0 overflow-hidden p-5">
             <h2 class="font-bold text-ink">Véhicules récents</h2>
             @if ($recentVehicles->isEmpty())
                 <x-empty-state class="mt-4" title="Aucun véhicule" description="Les derniers véhicules ajoutés apparaîtront ici." />
@@ -112,7 +112,7 @@
                 </ul>
             @endif
         </section>
-        <section class="surface p-5">
+        <section class="surface min-w-0 overflow-hidden p-5">
             <h2 class="font-bold text-ink">Activité récente</h2>
             @if ($recentActivity->isEmpty())
                 <x-empty-state class="mt-4" title="Aucune activité" description="Les connexions et actions d'administration seront journalisées ici." />
