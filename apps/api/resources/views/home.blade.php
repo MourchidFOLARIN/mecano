@@ -14,7 +14,7 @@
 
 @if ($orgJsonLd !== null)
     @push('meta')
-        <script type="application/ld+json">{!! \App\Support\JsonLd::encode($orgJsonLd) !!}<\/script>
+        <script type="application/ld+json">{!! \App\Support\JsonLd::encode($orgJsonLd) !!}</script>
     @endpush
 @endif
 

@@ -31,7 +31,7 @@
 @extends('layouts.app')
 
 @push('meta')
-    <script type="application/ld+json">{!! \App\Support\JsonLd::encode($jsonLd) !!}<\/script>
+    <script type="application/ld+json">{!! \App\Support\JsonLd::encode($jsonLd) !!}</script>
 @endpush
 
 @section('content')

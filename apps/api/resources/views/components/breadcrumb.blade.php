@@ -6,7 +6,7 @@
 
 @if ($breadcrumbJsonLd !== null)
     @push('meta')
-        <script type="application/ld+json">{!! \App\Support\JsonLd::encode($breadcrumbJsonLd) !!}<\/script>
+        <script type="application/ld+json">{!! \App\Support\JsonLd::encode($breadcrumbJsonLd) !!}</script>
     @endpush
 @endif
 
