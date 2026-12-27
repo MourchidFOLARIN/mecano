@@ -13,7 +13,7 @@
                 @if ($isNew)
                     <x-badge tone="dark">Nouveau</x-badge>
                 @endif
-                @if ($vehicle->promo_price_fcfa)
+                @if ($vehicle->hasActivePromo())
                     <x-badge tone="accent">Promotion</x-badge>
                 @endif
                 @if ($vehicle->is_featured)
@@ -34,7 +34,7 @@
             </div>
             <div>
                 <p class="text-xl font-extrabold text-ink">{{ \App\Support\PriceFormatter::fcfa($vehicle->displayPriceFcfa()) }}</p>
-                @if ($vehicle->promo_price_fcfa)
+                @if ($vehicle->hasActivePromo())
                     <p class="text-sm text-slate/55 line-through">{{ \App\Support\PriceFormatter::fcfa($vehicle->price_fcfa) }}</p>
                 @endif
             </div>

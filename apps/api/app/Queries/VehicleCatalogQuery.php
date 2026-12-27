@@ -38,8 +38,8 @@ final readonly class VehicleCatalogQuery
         $query = $this->baseQuery($filters);
 
         match ($filters['tri'] ?? 'recent') {
-            'prix_asc' => $query->orderByRaw('COALESCE(promo_price_fcfa, price_fcfa) asc')->orderByDesc('id'),
-            'prix_desc' => $query->orderByRaw('COALESCE(promo_price_fcfa, price_fcfa) desc')->orderByDesc('id'),
+            'prix_asc' => $query->orderByRaw(Vehicle::effectivePriceSql().' asc')->orderByDesc('id'),
+            'prix_desc' => $query->orderByRaw(Vehicle::effectivePriceSql().' desc')->orderByDesc('id'),
             'annee_desc' => $query->orderByDesc('year')->orderByDesc('id'),
             default => $query->orderByDesc('published_at')->orderByDesc('id'),
         };
@@ -87,11 +87,11 @@ final readonly class VehicleCatalogQuery
         }
 
         if (isset($filters['prix_min'])) {
-            $query->whereRaw('COALESCE(promo_price_fcfa, price_fcfa) >= ?', [$filters['prix_min']]);
+            $query->whereRaw(Vehicle::effectivePriceSql().' >= ?', [$filters['prix_min']]);
         }
 
         if (isset($filters['prix_max'])) {
-            $query->whereRaw('COALESCE(promo_price_fcfa, price_fcfa) <= ?', [$filters['prix_max']]);
+            $query->whereRaw(Vehicle::effectivePriceSql().' <= ?', [$filters['prix_max']]);
         }
 
         if (isset($filters['annee_min'])) {

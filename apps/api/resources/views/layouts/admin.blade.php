@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? 'Administration' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin.js'])
+    @livewireStyles
 </head>
 <body class="min-h-screen bg-mist text-slate antialiased">
     <div class="flex min-h-screen">
@@ -70,5 +71,6 @@
             </div>
         </form>
     </dialog>
+    @livewireScripts
 </body>
 </html>

@@ -27,7 +27,7 @@ final readonly class SimilarVehicleQuery
             ->where(function ($query) use ($vehicle, $min, $max): void {
                 $query->where('brand_id', $vehicle->brand_id)
                     ->orWhere('category_id', $vehicle->category_id)
-                    ->orWhereRaw('COALESCE(promo_price_fcfa, price_fcfa) between ? and ?', [$min, $max]);
+                    ->orWhereRaw(Vehicle::effectivePriceSql().' between ? and ?', [$min, $max]);
             })
             ->orderByRaw('CASE WHEN brand_id = ? THEN 0 WHEN category_id = ? THEN 1 ELSE 2 END', [
                 $vehicle->brand_id,

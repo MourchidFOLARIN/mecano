@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\Auth\PasswordResetController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ResourceIndexController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\VehicleAdminController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -21,7 +22,9 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware(['auth', 'active', 'admin.timeout'])->group(function (): void {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
-    Route::get('/vehicules', [ResourceIndexController::class, 'vehicles'])->name('vehicles.index');
+    Route::get('/vehicules', [VehicleAdminController::class, 'index'])->name('vehicles.index');
+    Route::get('/vehicules/creer', [VehicleAdminController::class, 'create'])->name('vehicles.create');
+    Route::get('/vehicules/{vehicle}/modifier', [VehicleAdminController::class, 'edit'])->name('vehicles.edit');
     Route::get('/demandes', [ResourceIndexController::class, 'leads'])->name('leads.index');
     Route::get('/clics-whatsapp', [ResourceIndexController::class, 'clicks'])->name('clicks.index');
     Route::get('/journal', [ResourceIndexController::class, 'activity'])->name('activity.index');
