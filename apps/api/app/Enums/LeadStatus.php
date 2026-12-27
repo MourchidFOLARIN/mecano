@@ -15,11 +15,19 @@ enum LeadStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::New => 'Nouveau',
+            self::New => 'Nouvelle',
             self::InProgress => 'En cours',
-            self::Contacted => 'Contacté',
-            self::Converted => 'Converti',
-            self::Closed => 'Sans suite',
+            self::Contacted => 'Traitée',
+            self::Converted => 'Traitée',
+            self::Closed => 'Archivée',
         };
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function workflow(): array
+    {
+        return [self::New, self::InProgress, self::Contacted, self::Closed];
     }
 }

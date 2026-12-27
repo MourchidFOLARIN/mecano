@@ -51,6 +51,8 @@ final class ResourceIndexController extends Controller
             'settings' => [
                 'company_name' => SiteSetting::getValue('company_name', ''),
                 'whatsapp_number' => SiteSetting::getValue('whatsapp_number', ''),
+                'whatsapp_message' => SiteSetting::getValue('whatsapp_message', \App\Support\WhatsAppUrlBuilder::DEFAULT_TEMPLATE),
+                'lead_notify_email' => SiteSetting::getValue('lead_notify_email', ''),
                 'phone' => SiteSetting::getValue('phone', ''),
                 'email' => SiteSetting::getValue('email', ''),
                 'address' => SiteSetting::getValue('address', ''),
@@ -68,6 +70,8 @@ final class ResourceIndexController extends Controller
         $data = $request->validate([
             'company_name' => ['nullable', 'string', 'max:120'],
             'whatsapp_number' => ['nullable', 'string', 'max:40'],
+            'whatsapp_message' => ['nullable', 'string', 'max:1000'],
+            'lead_notify_email' => ['nullable', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40'],
             'email' => ['nullable', 'email', 'max:190'],
             'address' => ['nullable', 'string', 'max:190'],
@@ -87,6 +91,11 @@ final class ResourceIndexController extends Controller
         SiteSetting::setValue('show_sold_vehicles', $request->boolean('show_sold_vehicles'));
 
         $activity->log('settings.updated', $request->user(), properties: ['keys' => array_keys($data)]);
+        if (array_key_exists('whatsapp_number', $data) || array_key_exists('whatsapp_message', $data)) {
+            $activity->log('settings.whatsapp_updated', $request->user(), properties: [
+                'whatsapp_configured' => filled($data['whatsapp_number'] ?? null),
+            ]);
+        }
 
         return back()->with('status', 'Paramètres enregistrés.');
     }

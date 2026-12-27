@@ -50,5 +50,9 @@
                 @endif
             </div>
         </div>
+
+        <div class="mt-8">
+            <livewire:contact-inquiry />
+        </div>
     </div>
 @endsection

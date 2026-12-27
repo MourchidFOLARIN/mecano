@@ -7,6 +7,15 @@
         @method('PUT')
         <x-input label="Nom de l'entreprise" name="company_name" :value="old('company_name', $settings['company_name'])" />
         <x-input label="WhatsApp" name="whatsapp_number" :value="old('whatsapp_number', $settings['whatsapp_number'])" />
+        <x-input label="E-mail de notification des demandes" name="lead_notify_email" type="email" :value="old('lead_notify_email', $settings['lead_notify_email'])" />
+        <label class="block md:col-span-2">
+            <span class="mb-1.5 block text-sm font-medium text-ink">Message WhatsApp prérempli</span>
+            <textarea name="whatsapp_message" rows="4" class="w-full rounded-xl border border-line px-3.5 py-2.5 text-sm">{{ old('whatsapp_message', $settings['whatsapp_message']) }}</textarea>
+            <span class="mt-1 block text-xs text-slate/60">Variables : {marque}, {modèle}, {année}, {prix}, {reference}. Le prix utilise la promotion active.</span>
+        </label>
+        @if (! filled($settings['whatsapp_number']))
+            <div class="md:col-span-2"><x-alert tone="warning">Aucun numéro WhatsApp n'est configuré. Les boutons WhatsApp restent masqués sur le site public.</x-alert></div>
+        @endif
         <x-input label="Téléphone" name="phone" :value="old('phone', $settings['phone'])" />
         <x-input label="E-mail" name="email" type="email" :value="old('email', $settings['email'])" />
         <x-input label="Adresse" name="address" :value="old('address', $settings['address'])" />
