@@ -5,6 +5,7 @@ Toutes les évolutions notables du projet sont documentées par phase.
 ---
 
 ## Phase 10 — Documentation & préparation au déploiement (2026-12-28)
+- Démarrage automatique du conteneur Docker, Blueprint Render avec Neon PostgreSQL, seeder super administrateur idempotent et correction de la migration des photos pour PostgreSQL.
 - Ajout du `README.md` racine complet avec captures d'écran (`docs/images/`), guide d'installation locale, variables d'environnement et commandes qualité.
 - Rédaction de `docs/DEPLOIEMENT.md` (checklist production, variantes VPS Nginx/PHP-FPM et Docker/PaaS, vérifications post-déploiement).
 - Rédaction de `docs/GUIDE_ADMIN.md` (guide non technique du back-office) et `docs/EXPLOITATION.md` (maintenance, logs, sauvegardes/restauration).

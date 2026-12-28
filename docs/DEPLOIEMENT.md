@@ -103,19 +103,60 @@ Si vous utilisez `QUEUE_CONNECTION=database`, gérez `php artisan queue:work --s
 Un `apps/api/Dockerfile` multi-étapes prêt pour la production est fourni :
 - Étape 1 : build Vite (`npm ci && npm run build`) ;
 - Étape 2 : dépendances PHP sans dev (`composer install --no-dev --optimize-autoloader`) ;
-- Étape 3 : `php:8.4-apache` avec extensions PHP 8.4 (dont `gd` + WebP, `pdo_pgsql`, `pdo_mysql`, `intl`, `bcmath`, `opcache`), `DocumentRoot` sur `public/`, `expose_php=Off`, port configurable `${PORT:-8080}` et `HEALTHCHECK` sur `/up`.
+- Étape 3 : `php:8.4-apache` avec extensions PHP 8.4 (dont `gd` + WebP, `pdo_pgsql`, `pdo_mysql`, `intl`, `bcmath`, `opcache`), `DocumentRoot` sur `public/`, `expose_php=Off`, port configurable `${PORT:-10000}` et `HEALTHCHECK` sur `/up`.
 
 ### Build et exécution locale Docker
 ```bash
 docker build -t mecano-api:latest apps/api
-docker run -p 8080:8080 --env-file apps/api/.env mecano-api:latest
+docker run -p 10000:10000 --env-file apps/api/.env mecano-api:latest
 ```
 
-### Sur Render ou Railway
+### Démarrage automatique du conteneur
+
+Le script `apps/api/docker/entrypoint.sh` configure le port Apache selon `PORT` (10000 par défaut), attend la base de données (jusqu'à environ 90 secondes, pour tolérer le réveil de Neon), exécute `php artisan migrate --force`, crée le lien `public/storage` s'il manque, puis reconstruit les caches de configuration, de routes, de vues et d'événements avant de lancer Apache. Si une étape échoue, le conteneur s'arrête.
+
+Si `ADMIN_EMAIL` et `ADMIN_PASSWORD` sont tous les deux définis, le conteneur crée le premier super administrateur. Un compte existant n'est jamais modifié : son mot de passe, son rôle et son état sont conservés. Si un super administrateur existe déjà, aucun autre n'est créé. Aucune donnée de démonstration n'est ajoutée.
+
+### Render avec Neon PostgreSQL
+
+Le fichier `render.yaml` à la racine du dépôt décrit un service web Docker gratuit à Francfort (`rootDir: apps/api`, contrôle de santé `/up`). La base de données est un projet **Neon PostgreSQL 17** distinct, de préférence dans la région AWS `eu-central-1` (Francfort).
+
+1. Créer le projet Neon et copier l'URL de connexion depuis **Connect**. La connexion directe (sans `-pooler` dans le nom d'hôte) est recommandée par Neon pour les migrations. Conserver `?sslmode=require`.
+2. Générer localement une clé Laravel avec `php artisan key:generate --show` (valeur `base64:...`). La conserver : la changer rend les données chiffrées et les sessions illisibles.
+3. Dans Render, choisir **New → Blueprint**, sélectionner le dépôt et la branche à déployer. Pour une création manuelle : **Web Service**, runtime **Docker**, **Root Directory** `apps/api`, région **Frankfurt**, **Health Check Path** `/up`.
+4. Renseigner les variables ci-dessous. Ne pas définir de commande de pré-déploiement ni remplacer la commande de démarrage : le conteneur s'initialise seul, y compris sur le plan gratuit sans accès shell.
+5. Se connecter au back-office, puis supprimer `ADMIN_PASSWORD` et `ADMIN_EMAIL` des variables Render si souhaité.
+
+Variables obligatoires :
+
+| Variable | Valeur | Secrète |
+|---|---|---|
+| `APP_ENV` | `production` | Non |
+| `APP_DEBUG` | `false` | Non |
+| `APP_KEY` | Clé générée manuellement, au format `base64:...` | Oui |
+| `DB_CONNECTION` | `pgsql` | Non |
+| `DB_URL` | `postgresql://<UTILISATEUR>:<MOT_DE_PASSE>@<HOTE_NEON>/<BASE>?sslmode=require` | Oui |
+| `DB_SSLMODE` | `require` | Non |
+| `LOG_CHANNEL` | `stderr` | Non |
+| `ADMIN_EMAIL` | Adresse e-mail du premier super administrateur | Oui |
+| `ADMIN_PASSWORD` | Mot de passe fort du premier super administrateur (12 caractères minimum) | Oui |
+
+Les autres variables (sessions, cache, cookies sécurisés, `PORT=10000`) sont définies dans `render.yaml`. `ADMIN_PATH` vaut `admin` et `ADMIN_NAME` vaut `Super administrateur` par défaut ; ils sont modifiables. Si `APP_URL` n'est pas défini, le conteneur utilise `RENDER_EXTERNAL_URL`, fourni automatiquement par Render. Pour un domaine personnalisé, définir `APP_URL=https://<DOMAINE_PERSONNALISE>`.
+
+Photos et e-mails :
+
+- Le disque de Render est éphémère. Avant d'ajouter des photos en production, définir `VEHICLE_MEDIA_DISK=s3` et ajouter `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (secrets), `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_URL`, et si nécessaire `AWS_ENDPOINT` et `AWS_USE_PATH_STYLE_ENDPOINT`.
+- Le plan gratuit de Render bloque les ports SMTP 25, 465 et 587. Le Blueprint utilise `MAIL_MAILER=log` : aucun e-mail n'est envoyé. Pour activer la réinitialisation du mot de passe et les notifications, configurer un fournisseur SMTP acceptant un autre port (par exemple 2525) ou un transport API, avec `MAIL_FROM_ADDRESS`.
+- `QUEUE_CONNECTION=sync` : le plan gratuit ne fournit pas de worker persistant.
+
+Limites du plan gratuit Render : le service s'endort après 15 minutes d'inactivité et met environ une minute à redémarrer.
+
+### Railway
+
 1. Connecter le dépôt GitHub, définir le répertoire racine (`Root Directory`) sur `apps/api` et le mode `Dockerfile`.
-2. Provisionner une base PostgreSQL managée et copier ses variables `DB_*`.
+2. Provisionner une base PostgreSQL et définir `DB_CONNECTION=pgsql` et `DB_URL`.
 3. Configurer `VEHICLE_MEDIA_DISK=s3` (Cloudflare R2 ou S3) afin que les photos survivent aux redéploiements.
-4. Définir la commande de release / pré-déploiement sur `php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache`.
+4. Le conteneur exécute lui-même les migrations et les caches au démarrage ; aucune commande de pré-déploiement n'est nécessaire.
 5. Définir le Health Check Path sur `/up`.
 
 ---

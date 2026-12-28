@@ -1,0 +1,95 @@
+# Blueprint Render — Mecano
+# La base PostgreSQL est hébergée séparément sur Neon.
+services:
+  - type: web
+    name: mecano
+    runtime: docker
+    rootDir: apps/api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: frankfurt
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: "Plateforme véhicules"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Clé Laravel au format base64:... : php artisan key:generate --show
+      - key: APP_KEY
+        sync: false
+      # APP_URL facultatif : par défaut, l'URL HTTPS fournie par Render est utilisée.
+      - key: APP_LOCALE
+        value: fr
+      - key: APP_FALLBACK_LOCALE
+        value: fr
+      - key: APP_FAKER_LOCALE
+        value: fr_FR
+      - key: APP_MAINTENANCE_DRIVER
+        value: file
+      - key: BCRYPT_ROUNDS
+        value: "12"
+      - key: PORT
+        value: "10000"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_DEPRECATIONS_CHANNEL
+        value: "null"
+      - key: LOG_LEVEL
+        value: warning
+
+      # Neon PostgreSQL : postgresql://<utilisateur>:<mot_de_passe>@<hote>/<base>?sslmode=require
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_LIFETIME
+        value: "120"
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: SESSION_HTTP_ONLY
+        value: "true"
+      - key: SESSION_SAME_SITE
+        value: lax
+      - key: CACHE_STORE
+        value: database
+      # Le plan gratuit ne fournit pas de worker persistant.
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: BROADCAST_CONNECTION
+        value: log
+      - key: FILESYSTEM_DISK
+        value: local
+
+      - key: ADMIN_PATH
+        value: admin
+      - key: ADMIN_NAME
+        value: "Super administrateur"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # Disque Render éphémère : passer à s3 pour conserver les photos.
+      - key: VEHICLE_MEDIA_DISK
+        value: public
+      - key: VEHICLE_MEDIA_MAX_KB
+        value: "5120"
+
+      # Render gratuit bloque les ports SMTP 25, 465 et 587.
+      - key: MAIL_MAILER
+        value: log
+
+      - key: CURRENCY_CODE
+        value: XOF
+      - key: CURRENCY_LABEL
+        value: FCFA

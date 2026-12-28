@@ -18,3 +18,4 @@ database/*.sqlite
 tests
 phpstan.neon
 phpunit.xml
+bootstrap/cache/*.php
