@@ -18,75 +18,83 @@ final class VehicleMediaService
 
     public function store(Vehicle $vehicle, UploadedFile $file): VehicleImage
     {
-        $mime = $this->realMime($file);
-        if (! in_array($mime, config('media.allowed_mimes'), true)) {
-            throw ValidationException::withMessages([
-                'photos' => 'Seules les images JPEG, PNG ou WebP sont acceptées.',
+        [$localPath, $shouldCleanup] = $this->materializeLocalPath($file);
+
+        try {
+            $mime = $this->realMime($localPath);
+            if (! in_array($mime, config('media.allowed_mimes'), true)) {
+                throw ValidationException::withMessages([
+                    'photos' => 'Seules les images JPEG, PNG ou WebP sont acceptées.',
+                ]);
+            }
+
+            if ($file->getSize() > ((int) config('media.max_kilobytes')) * 1024) {
+                throw ValidationException::withMessages([
+                    'photos' => 'Chaque image doit peser au plus '.(int) config('media.max_kilobytes').' Ko.',
+                ]);
+            }
+
+            $dimensions = @getimagesize($localPath);
+            if ($dimensions === false || $dimensions[0] <= 0 || $dimensions[1] <= 0 || $dimensions[0] > self::MAX_DIMENSION || $dimensions[1] > self::MAX_DIMENSION) {
+                throw ValidationException::withMessages([
+                    'photos' => 'Le fichier envoyé n\'est pas une image valide.',
+                ]);
+            }
+            [$width, $height] = [(int) $dimensions[0], (int) $dimensions[1]];
+
+            $disk = (string) config('media.disk');
+            $extension = match ($mime) {
+                'image/png' => 'png',
+                'image/webp' => 'webp',
+                default => 'jpg',
+            };
+            $basename = Str::uuid()->toString();
+            $directory = 'vehicles/'.$vehicle->id;
+            $path = $directory.'/'.$basename.'.'.$extension;
+
+            $gdImage = $this->readImage($localPath);
+            if (function_exists('imagecreatefromstring') && $gdImage === null) {
+                throw ValidationException::withMessages([
+                    'photos' => 'Impossible de décoder cette image.',
+                ]);
+            }
+
+            // Ré-encodage propre pour supprimer les métadonnées EXIF et bloquer les polyglottes
+            $sanitizedBinary = $gdImage !== null
+                ? $this->encodeOriginal($gdImage, $mime)
+                : (file_get_contents($localPath) ?: '');
+
+            Storage::disk($disk)->put($path, $sanitizedBinary);
+
+            $variants = $gdImage !== null
+                ? $this->variantsFromGd($gdImage, $disk, $directory, $basename)
+                : ['thumb' => null, 'webp' => null];
+
+            if ($gdImage !== null) {
+                imagedestroy($gdImage);
+            }
+
+            $position = (int) $vehicle->images()->max('position') + 1;
+            $isMain = ! $vehicle->images()->where('is_main', true)->exists();
+
+            return $vehicle->images()->create([
+                'disk' => $disk,
+                'path' => $path,
+                'thumb_path' => $variants['thumb'],
+                'webp_path' => $variants['webp'],
+                'mime' => $mime,
+                'bytes' => strlen($sanitizedBinary),
+                'width' => $width,
+                'height' => $height,
+                'alt' => trim($vehicle->brand?->name.' '.$vehicle->model),
+                'position' => $isMain ? 0 : $position,
+                'is_main' => $isMain,
             ]);
+        } finally {
+            if ($shouldCleanup && is_file($localPath)) {
+                @unlink($localPath);
+            }
         }
-
-        if ($file->getSize() > ((int) config('media.max_kilobytes')) * 1024) {
-            throw ValidationException::withMessages([
-                'photos' => 'Chaque image doit peser au plus '.(int) config('media.max_kilobytes').' Ko.',
-            ]);
-        }
-
-        $dimensions = @getimagesize($file->getRealPath());
-        if ($dimensions === false || $dimensions[0] <= 0 || $dimensions[1] <= 0 || $dimensions[0] > self::MAX_DIMENSION || $dimensions[1] > self::MAX_DIMENSION) {
-            throw ValidationException::withMessages([
-                'photos' => 'Le fichier envoyé n\'est pas une image valide.',
-            ]);
-        }
-        [$width, $height] = [(int) $dimensions[0], (int) $dimensions[1]];
-
-        $disk = (string) config('media.disk');
-        $extension = match ($mime) {
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => 'jpg',
-        };
-        $basename = Str::uuid()->toString();
-        $directory = 'vehicles/'.$vehicle->id;
-        $path = $directory.'/'.$basename.'.'.$extension;
-
-        $gdImage = $this->readImage($file->getRealPath());
-        if (function_exists('imagecreatefromstring') && $gdImage === null) {
-            throw ValidationException::withMessages([
-                'photos' => 'Impossible de décoder cette image.',
-            ]);
-        }
-
-        // Ré-encodage propre pour supprimer les métadonnées EXIF et bloquer les polyglottes
-        $sanitizedBinary = $gdImage !== null
-            ? $this->encodeOriginal($gdImage, $mime)
-            : (file_get_contents($file->getRealPath()) ?: '');
-
-        Storage::disk($disk)->put($path, $sanitizedBinary);
-
-        $variants = $gdImage !== null
-            ? $this->variantsFromGd($gdImage, $disk, $directory, $basename)
-            : ['thumb' => null, 'webp' => null];
-
-        if ($gdImage !== null) {
-            imagedestroy($gdImage);
-        }
-
-        $position = (int) $vehicle->images()->max('position') + 1;
-        $isMain = ! $vehicle->images()->where('is_main', true)->exists();
-
-        return $vehicle->images()->create([
-            'disk' => $disk,
-            'path' => $path,
-            'thumb_path' => $variants['thumb'],
-            'webp_path' => $variants['webp'],
-            'mime' => $mime,
-            'bytes' => strlen($sanitizedBinary),
-            'width' => $width,
-            'height' => $height,
-            'alt' => trim($vehicle->brand?->name.' '.$vehicle->model),
-            'position' => $isMain ? 0 : $position,
-            'is_main' => $isMain,
-        ]);
     }
 
     /**
@@ -131,11 +139,33 @@ final class VehicleMediaService
         }
     }
 
-    private function realMime(UploadedFile $file): string
+    /**
+     * @return array{0: string, 1: bool}
+     */
+    private function materializeLocalPath(UploadedFile $file): array
+    {
+        $realPath = $file->getRealPath();
+        if (is_string($realPath) && $realPath !== '' && is_file($realPath)) {
+            return [$realPath, false];
+        }
+
+        $tmpPath = tempnam(sys_get_temp_dir(), 'mecano_img_');
+        if ($tmpPath === false) {
+            throw ValidationException::withMessages([
+                'photos' => 'Impossible de préparer le fichier image.',
+            ]);
+        }
+
+        file_put_contents($tmpPath, $file->get());
+
+        return [$tmpPath, true];
+    }
+
+    private function realMime(string $localPath): string
     {
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
 
-        return (string) $finfo->file($file->getRealPath());
+        return (string) $finfo->file($localPath);
     }
 
     private function encodeOriginal(\GdImage $image, string $mime): string

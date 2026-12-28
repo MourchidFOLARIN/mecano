@@ -60,6 +60,16 @@ return [
             'report' => false,
         ],
 
+        'supabase' => [
+            'driver' => 'supabase',
+            'proxy_url' => env('SUPABASE_STORAGE_PROXY_URL'),
+            'token' => env('SUPABASE_STORAGE_TOKEN'),
+            'url' => env('SUPABASE_STORAGE_PUBLIC_URL'),
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*

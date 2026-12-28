@@ -28,7 +28,11 @@ return new class extends Migration
             // Une seule photo principale par véhicule : les NULL ne se heurtent pas
             // dans un index unique, donc les photos de galerie restent libres.
             $table->unsignedTinyInteger('main_slot')
-                ->storedAs('CASE WHEN is_main = 1 THEN 1 ELSE NULL END')
+                ->storedAs(
+                    Schema::getConnection()->getDriverName() === 'pgsql'
+                        ? 'CASE WHEN is_main THEN 1 ELSE NULL END'
+                        : 'CASE WHEN is_main = 1 THEN 1 ELSE NULL END'
+                )
                 ->nullable();
             $table->unique(['vehicle_id', 'main_slot'], 'uq_vehicle_main_image');
 
